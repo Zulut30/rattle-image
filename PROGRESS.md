@@ -45,3 +45,6 @@ Published the source and GitHub Pages gallery. Enabled private reporting. Ran bo
 ## Native executable verdict
 
 [Linux run 50530592454](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) completed in 16 minutes. AnTT was built from source. The 18 model declarations passed without holes. The negative kernel control was rejected as expected. Bazel checked the dependency graph and the linked CLI verdict. The API example and all 332 CLI calls passed on each build path. This supersedes the earlier local VM limitation for the executable check. The compiler came from two matching hash-pinned unofficial builds. The independent toolchain bootstrap and binary release audit are outstanding. Version 0.1.0 ships source and a static site only.
+
+## Rattle language attribution
+Added a language badge and direct links to the Rattle implementation. The gallery, five documentation pages and social previews identify the language explicitly. Regenerated the film and showcase captions using the same Rattle output frames. The v0.1.0 tag and published ZIPs remain unchanged.

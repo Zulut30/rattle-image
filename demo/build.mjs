@@ -18,15 +18,35 @@ import {readdirSync} from 'node:fs';
 for (const part of ['src','checks','codecs/src','cli/src','examples/src','kernels/src','kernels/proofs','model/src','tests']) {
   cpSync('../'+part,'dist/'+part,{recursive:true,filter:f=>!f.includes('__pycache__')});
 }
+const references = {
+  API: ['Image processing API in Rattle', 'Learn the Rattle API for pixel buffers, sampling, color formulas and transforms.'],
+  BUILD: ['Build Rattle Image on Linux', 'Build the Rattle compiler and rimg CLI, run pixel tests and reproduce the AnTT checks.'],
+  CLI: ['rimg CLI commands and filters', 'Use the image processing CLI written in Rattle for resizing, filtering and comparing PNG or QOI files.'],
+  RESEARCH: ['Rattle language and toolchain notes', 'Explore the Rattle programming language, compiler provenance, AnTT and codec design.'],
+  VERIFICATION: ['Rattle contracts and AnTT proofs', 'Check which Rattle contracts and AnTT proofs cover the image library, CLI and reversible pixel scramble.'],
+};
 for (const f of readdirSync('../docs').filter(f=>f.endsWith('.md'))) {
+  const [label, description] = references[f.slice(0,-3)] ?? [f.slice(0,-3), 'Documentation for the Rattle programming language example.'];
+  const title = label + ' · Rattle Image';
+  const link = 'https://zulut30.github.io/rattle-image/docs/' + f.slice(0,-3) + '.html';
   const md = readFileSync('../docs/'+f,'utf8').replace('[launch checklist](../marketing/launch-checklist.md)','launch checklist in the source distribution');
   const html = marked.parse(md).replace(/href="([A-Z]+)\.md"/g,'href="$1.html"');
   writeFileSync('dist/docs/'+f.replace('.md','.html'),`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rattle Image · ${f.slice(0,-3)}</title>
-<link rel="canonical" href="https://zulut30.github.io/rattle-image/docs/${f.slice(0,-3)}.html">
-<meta name="description" content="Rattle Image ${f.slice(0,-3)} reference for the rimg image processing library and CLI on Linux."><link rel="icon" href="../logo.svg"><link rel="stylesheet" href="../style.css"></head>
+<title>${title}</title>
+<link rel="canonical" href="${link}">
+<meta name="description" content="${description}">
+<meta property="og:title" content="${title}">
+<meta property="og:type" content="article">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${link}">
+<meta property="og:image" content="https://zulut30.github.io/rattle-image/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${description}">
+<meta name="twitter:image" content="https://zulut30.github.io/rattle-image/social-preview.png">
+<link rel="icon" href="../logo.svg"><link rel="stylesheet" href="../style.css"></head>
 <body><header><nav><a class="brand" href="../index.html"><img src="../logo.svg" width="42" alt="">Rattle Image</a>
 <a href="API.html">API</a><a href="CLI.html">CLI</a><a href="BUILD.html">Build</a><a href="VERIFICATION.html">Verification</a></nav></header>
-<main class="reference">${html.replaceAll('<table>', '<div class="scroll"><table>').replaceAll('</table>', '</table></div>')}</main></body></html>`);
+<main class="reference"><small>Written in <a href="https://github.com/anthropics/rattle">Rattle</a> · Independent project</small>${html.replaceAll('<table>', '<div class="scroll"><table>').replaceAll('</table>', '</table></div>')}</main></body></html>`);
 }

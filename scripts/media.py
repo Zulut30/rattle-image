@@ -71,7 +71,7 @@ for filename,size in [('social-preview',(1280,640)),('banner',(1600,480))]:
     canvas.save(A/(filename+'.png'))
 
 canvas = Image.new('RGB',(1920,1080),ink)
-header(canvas,'Rattle Image','01   /   REVERSIBLE PIXEL SCRAMBLE')
+header(canvas,'Rattle Image','WRITTEN IN RATTLE   /   REVERSIBLE PIXEL SCRAMBLE')
 text(canvas,(60,225),'There and back again.',96)
 text(canvas,(65,353),'2,073,600 pixels    /    6 forward passes    /    6 inverse passes',32,gray,True)
 for i,(step,label) in enumerate([(0,'Original'),(6,'Scrambled'),(12,'Restored')]):
@@ -85,7 +85,7 @@ ImageDraw.Draw(canvas).text((1856,953),diff,font=face(54),anchor='rt',fill=coral
 canvas.save(A/'showcase.png')
 
 canvas = Image.new('RGB',(1920,1390),ink)
-header(canvas,'Filter gallery','02   /   RENDERED BY RIMG')
+header(canvas,'Filter gallery','RATTLE IMAGE   /   WRITTEN IN RATTLE')
 for i,(key,label) in enumerate([('','Original'),('pixelate','Pixelate'),('sobel','Sobel'),
                               ('dither','Dither'),('ascii','ASCII'),('gameboy','Four greens'),
                               ('duotone','Duotone'),('shift','RGB shift'),('posterize','Posterize')]):
@@ -97,7 +97,7 @@ canvas.save(A/'filter-gallery.png')
 
 # A 24 fps edit with exact frame boundaries. FFmpeg handles only multiplexing,
 # presentation scale and palette conversion. Keep each Rattle output intact.
-timing = [(48,0,'Original','INPUT')]
+timing = [(48,0,'Original','WRITTEN IN RATTLE')]
 for key,label in [('pixelate','Pixel art'),('sobel','Sobel edges'),('dither','Ordered dithering'),
                   ('ascii','ASCII'),('gameboy','Four greens'),('shift','RGB shift')]:
     timing.append((16,key,label,'FILTERS'))
@@ -119,7 +119,8 @@ for number,(duration,key,label,stage) in enumerate(timing):
     logo(canvas,120,986,7)
     text(canvas,(208,986),label,54,coral if stage=='Rattle Image' else paper)
     d = ImageDraw.Draw(canvas)
-    d.text((1800,993),stage,fill=paper if stage=='Rattle Image' else gray,
+    caption = 'Rattle Image  /  Written in Rattle' if stage=='Rattle Image' else stage
+    d.text((1800,993),caption,fill=paper if stage=='Rattle Image' else gray,
            font=face(43 if stage=='Rattle Image' else 34,stage!='Rattle Image'),anchor='rt')
     d.rectangle((120,940,120+1680*(number+1)//len(timing),945),coral)
     raw = canvas.tobytes()

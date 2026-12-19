@@ -48,10 +48,13 @@ for page in root.rglob('*.html'):
     expected = base + ('' if page.name == 'index.html' else page.relative_to(root).as_posix())
     assert site.canonical == expected and site.meta['description']
     seen.add(expected)
+    for key in ('description', 'og:title', 'og:description', 'twitter:title', 'twitter:description'):
+        assert 'Rattle' in site.meta[key], (page, key)
+    assert site.meta['twitter:card'] == 'summary_large_image'
+    assert site.meta['og:url'] == expected
+    assert site.meta['twitter:image'] == site.meta['og:image'] == base + 'social-preview.png'
     if expected == base:
-        assert site.meta['twitter:card'] == 'summary_large_image'
-        assert site.meta['og:url'] == site.schema['url'] == base
-        assert site.meta['twitter:image'] == site.meta['og:image'] == base + 'social-preview.png'
+        assert site.schema['url'] == base
         assert site.schema['programmingLanguage'] == 'Rattle'
 assert seen == urls and base in seen
 assert (root / 'social-preview.png').is_file()

@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/logo.svg" width="76" alt="Pixel R"></p>
 <h1 align="center">Rattle Image</h1>
-<p align="center">Image processing in Rattle · PNG and QOI codecs, pixel art filters and reversible transforms.</p>
+<p align="center">An image processing library and CLI written in <a href="https://github.com/anthropics/rattle"><strong>Rattle</strong></a>, Anthropic’s research-preview programming language.</p>
 <p align="center">
   <a href="https://zulut30.github.io/rattle-image/"><b>Try the interactive gallery</b></a> ·
   <a href="https://github.com/Zulut30/rattle-image/releases/tag/v0.1.0">Download source</a> ·
@@ -9,6 +9,7 @@
   <a href="docs/BUILD.md">Build from source</a>
 </p>
 <p align="center">
+  <a href="https://github.com/anthropics/rattle"><img alt="Written in Rattle" src="https://img.shields.io/badge/Written_in-Rattle-ff7955"></a>
   <a href="https://github.com/Zulut30/rattle-image/actions/workflows/checks.yml"><img alt="Documentation and demo" src="https://github.com/Zulut30/rattle-image/actions/workflows/checks.yml/badge.svg"></a>
   <a href="https://github.com/Zulut30/rattle-image/actions/runs/50530592454"><img alt="Linux x86-64 experiment" src="https://github.com/Zulut30/rattle-image/actions/workflows/linux.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-ff7955"></a>
@@ -29,9 +30,11 @@ rimg verify assets/gallery/summit.png b.png
 
 ## Why Rattle Image?
 
-Rattle Image is an image processing library and command-line tool written in Rattle. Follow one pixel through two cyclic shifts, look at the inverse in [AnTT](model/src/Lib.antt), then compare a whole image with [the same CLI](cli/src/main.rt). Or combine resize, color adjustments and filters in one command.
+Want to see what a real Rattle program looks like? Start with the [26-line pixel permutation](src/scramble.rt), follow the [Rattle contracts](kernels/src/lib.rt) and read the [AnTT proof](model/src/Lib.antt). Then compare a whole image with [the CLI](cli/src/main.rt). You can also combine resize, color adjustments and filters in one command.
 
-Independent, experimental work on Anthropic's [research-preview Rattle language](https://github.com/anthropics/rattle). Version 0.1.0 is an experimental source preview. The [native Bazel build](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) passed Rattle’s executable safety check. The quick development build skips proofs. Use trusted files.
+The [pixel operations](src), [PNG and QOI codecs](codecs/src) and [command-line tool](cli/src) are written in Rattle (`.rt`). Python runs reference tests and project tooling. TypeScript powers the gallery.
+
+Version 0.1.0 is an independent experimental source preview. The [native Bazel build](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) passed Rattle’s executable safety check. The quick development build skips proofs. Use trusted files.
 
 ## Features
 
