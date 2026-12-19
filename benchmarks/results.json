@@ -1,9 +1,9 @@
 {
-  "os": "Linux-6.8.0-117-generic-aarch64-with-glibc2.39",
+  "os": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
   "python": "3.12.3",
-  "cpu": "Apple M4, 6 vCPU, host 16 GiB",
-  "memory_kib": 8113144,
-  "engine": "QEMU user 10.0.13 x86-64 on Colima arm64; shared VM under build load",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "memory_kib": 16367500,
+  "engine": "GitHub Actions ubuntu-24.04, native x86-64, 4 vCPUs",
   "compiler": "Rattle 3237c1496 -O3",
   "threads": 1,
   "build": "scripts/dev.sh -O3, no program verdict",
@@ -16,33 +16,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 1218680,
-          "decode": 1101019,
-          "transform": 13274895,
-          "encode": 94453,
-          "write": 496262,
-          "peak_kib": 12264
+          "read": 382083,
+          "decode": 329956,
+          "transform": 1403660,
+          "encode": 171,
+          "write": 213308,
+          "peak_kib": 1672
         },
         {
-          "read": 1838144,
-          "decode": 1593615,
-          "transform": 13371807,
-          "encode": 91161,
-          "write": 676253,
-          "peak_kib": 12264
+          "read": 385560,
+          "decode": 323754,
+          "transform": 1425502,
+          "encode": 180,
+          "write": 284682,
+          "peak_kib": 1672
         },
         {
-          "read": 1176432,
-          "decode": 1056314,
-          "transform": 13205524,
-          "encode": 96911,
-          "write": 635005,
-          "peak_kib": 12264
+          "read": 395188,
+          "decode": 333834,
+          "transform": 1399542,
+          "encode": 170,
+          "write": 346247,
+          "peak_kib": 1672
         }
       ],
-      "median_ms": 13.275,
-      "mp_s": 19.747,
-      "median_peak_kib": 12264
+      "median_ms": 1.404,
+      "mp_s": 186.757,
+      "median_peak_kib": 1672
     },
     {
       "shape": "512x512",
@@ -50,33 +50,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 1180765,
-          "decode": 1075979,
-          "transform": 2308866,
-          "encode": 88953,
-          "write": 545135,
-          "peak_kib": 12260
+          "read": 387423,
+          "decode": 305840,
+          "transform": 451212,
+          "encode": 120,
+          "write": 343020,
+          "peak_kib": 1672
         },
         {
-          "read": 1178931,
-          "decode": 1086645,
-          "transform": 2243245,
-          "encode": 87912,
-          "write": 543802,
-          "peak_kib": 12264
+          "read": 372986,
+          "decode": 333713,
+          "transform": 453196,
+          "encode": 140,
+          "write": 374870,
+          "peak_kib": 1672
         },
         {
-          "read": 1215096,
-          "decode": 1573658,
-          "transform": 2342030,
-          "encode": 92953,
-          "write": 562009,
-          "peak_kib": 12260
+          "read": 351807,
+          "decode": 313335,
+          "transform": 480306,
+          "encode": 161,
+          "write": 332241,
+          "peak_kib": 1672
         }
       ],
-      "median_ms": 2.309,
-      "mp_s": 113.538,
-      "median_peak_kib": 12260
+      "median_ms": 0.453,
+      "mp_s": 578.434,
+      "median_peak_kib": 1672
     },
     {
       "shape": "512x512",
@@ -84,33 +84,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 1280592,
-          "decode": 1324757,
-          "transform": 16007569,
-          "encode": 90870,
-          "write": 500845,
-          "peak_kib": 12520
+          "read": 383296,
+          "decode": 377325,
+          "transform": 1681259,
+          "encode": 150,
+          "write": 206987,
+          "peak_kib": 2164
         },
         {
-          "read": 1197597,
-          "decode": 1082478,
-          "transform": 15901867,
-          "encode": 87245,
-          "write": 380644,
-          "peak_kib": 12520
+          "read": 352718,
+          "decode": 307044,
+          "transform": 1694724,
+          "encode": 130,
+          "write": 191798,
+          "peak_kib": 2164
         },
         {
-          "read": 1175098,
-          "decode": 1135225,
-          "transform": 15719086,
-          "encode": 115202,
-          "write": 385895,
-          "peak_kib": 12520
+          "read": 404996,
+          "decode": 300982,
+          "transform": 1691207,
+          "encode": 141,
+          "write": 179385,
+          "peak_kib": 2164
         }
       ],
-      "median_ms": 15.902,
-      "mp_s": 16.485,
-      "median_peak_kib": 12520
+      "median_ms": 1.691,
+      "mp_s": 155.004,
+      "median_peak_kib": 2164
     },
     {
       "shape": "512x512",
@@ -118,33 +118,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 1334047,
-          "decode": 1465540,
-          "transform": 9040141,
-          "encode": 96494,
-          "write": 951111,
-          "peak_kib": 12260
+          "read": 367256,
+          "decode": 317043,
+          "transform": 1141100,
+          "encode": 151,
+          "write": 329075,
+          "peak_kib": 1672
         },
         {
-          "read": 1154933,
-          "decode": 1091270,
-          "transform": 7997035,
-          "encode": 85329,
-          "write": 565592,
-          "peak_kib": 12264
+          "read": 366936,
+          "decode": 357667,
+          "transform": 1030213,
+          "encode": 200,
+          "write": 342268,
+          "peak_kib": 1672
         },
         {
-          "read": 1177182,
-          "decode": 1062563,
-          "transform": 8241063,
-          "encode": 91245,
-          "write": 557051,
-          "peak_kib": 12260
+          "read": 377795,
+          "decode": 319125,
+          "transform": 1030644,
+          "encode": 130,
+          "write": 362306,
+          "peak_kib": 1672
         }
       ],
-      "median_ms": 8.241,
-      "mp_s": 31.809,
-      "median_peak_kib": 12260
+      "median_ms": 1.031,
+      "mp_s": 254.35,
+      "median_peak_kib": 1672
     },
     {
       "shape": "512x512",
@@ -152,33 +152,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 1193514,
-          "decode": 1101061,
-          "transform": 35748464,
-          "encode": 97203,
-          "write": 658462,
-          "peak_kib": 12260
+          "read": 387533,
+          "decode": 307524,
+          "transform": 4061523,
+          "encode": 190,
+          "write": 333713,
+          "peak_kib": 1672
         },
         {
-          "read": 1207055,
-          "decode": 1077604,
-          "transform": 35224703,
-          "encode": 104910,
-          "write": 599298,
-          "peak_kib": 12264
+          "read": 377364,
+          "decode": 326810,
+          "transform": 4093752,
+          "encode": 210,
+          "write": 348451,
+          "peak_kib": 1672
         },
         {
-          "read": 1183932,
-          "decode": 1090520,
-          "transform": 35419817,
-          "encode": 92786,
-          "write": 654712,
-          "peak_kib": 12260
+          "read": 399646,
+          "decode": 335567,
+          "transform": 4092951,
+          "encode": 150,
+          "write": 347138,
+          "peak_kib": 1672
         }
       ],
-      "median_ms": 35.42,
-      "mp_s": 7.401,
-      "median_peak_kib": 12260
+      "median_ms": 4.093,
+      "mp_s": 64.048,
+      "median_peak_kib": 1672
     },
     {
       "shape": "512x512",
@@ -186,33 +186,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 1176015,
-          "decode": 1099603,
-          "transform": 9396079,
-          "encode": 97661,
-          "write": 581133,
-          "peak_kib": 12260
+          "read": 364952,
+          "decode": 348421,
+          "transform": 1057364,
+          "encode": 140,
+          "write": 333252,
+          "peak_kib": 1672
         },
         {
-          "read": 1178765,
-          "decode": 1079104,
-          "transform": 9382955,
-          "encode": 96619,
-          "write": 667461,
-          "peak_kib": 12264
+          "read": 379889,
+          "decode": 317994,
+          "transform": 1059969,
+          "encode": 140,
+          "write": 342820,
+          "peak_kib": 1672
         },
         {
-          "read": 1165974,
-          "decode": 1138225,
-          "transform": 9454075,
-          "encode": 120493,
-          "write": 722542,
-          "peak_kib": 12264
+          "read": 355173,
+          "decode": 307454,
+          "transform": 1073574,
+          "encode": 150,
+          "write": 320077,
+          "peak_kib": 1672
         }
       ],
-      "median_ms": 9.396,
-      "mp_s": 27.899,
-      "median_peak_kib": 12264
+      "median_ms": 1.06,
+      "mp_s": 247.313,
+      "median_peak_kib": 1672
     },
     {
       "shape": "512x512",
@@ -220,33 +220,33 @@
       "stage": "encode",
       "samples_ns": [
         {
-          "read": 1479414,
-          "decode": 1501079,
-          "transform": 63913,
-          "encode": 25358110,
-          "write": 337606,
-          "peak_kib": 13032
+          "read": 416729,
+          "decode": 330747,
+          "transform": 71,
+          "encode": 4097459,
+          "write": 59923,
+          "peak_kib": 2420
         },
         {
-          "read": 1208013,
-          "decode": 1073187,
-          "transform": 41664,
-          "encode": 24758435,
-          "write": 352771,
-          "peak_kib": 13032
+          "read": 359071,
+          "decode": 315439,
+          "transform": 70,
+          "encode": 4035805,
+          "write": 58249,
+          "peak_kib": 2420
         },
         {
-          "read": 1751606,
-          "decode": 1445416,
-          "transform": 47789,
-          "encode": 30627386,
-          "write": 436974,
-          "peak_kib": 13032
+          "read": 358349,
+          "decode": 312483,
+          "transform": 60,
+          "encode": 4053448,
+          "write": 127117,
+          "peak_kib": 2420
         }
       ],
-      "median_ms": 25.358,
-      "mp_s": 10.338,
-      "median_peak_kib": 13032
+      "median_ms": 4.053,
+      "mp_s": 64.672,
+      "median_peak_kib": 2420
     },
     {
       "shape": "512x512",
@@ -254,33 +254,33 @@
       "stage": "decode",
       "samples_ns": [
         {
-          "read": 1030440,
-          "decode": 23756455,
-          "transform": 60163,
-          "encode": 95702,
-          "write": 718084,
-          "peak_kib": 12392
+          "read": 13806,
+          "decode": 2506460,
+          "transform": 70,
+          "encode": 170,
+          "write": 348451,
+          "peak_kib": 1908
         },
         {
-          "read": 1031315,
-          "decode": 24510624,
-          "transform": 49414,
-          "encode": 99828,
-          "write": 737416,
-          "peak_kib": 12392
+          "read": 10689,
+          "decode": 2509445,
+          "transform": 70,
+          "encode": 171,
+          "write": 336128,
+          "peak_kib": 1908
         },
         {
-          "read": 1041940,
-          "decode": 23909534,
-          "transform": 48122,
-          "encode": 96744,
-          "write": 690460,
-          "peak_kib": 12392
+          "read": 10629,
+          "decode": 2509695,
+          "transform": 90,
+          "encode": 151,
+          "write": 323083,
+          "peak_kib": 1908
         }
       ],
-      "median_ms": 23.91,
-      "mp_s": 10.964,
-      "median_peak_kib": 12392
+      "median_ms": 2.509,
+      "mp_s": 104.463,
+      "median_peak_kib": 1908
     },
     {
       "shape": "1920x1080",
@@ -288,33 +288,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 3633415,
-          "decode": 5065124,
-          "transform": 114185103,
-          "encode": 105661,
-          "write": 4647772,
-          "peak_kib": 22884
+          "read": 3132398,
+          "decode": 2927877,
+          "transform": 11043418,
+          "encode": 271,
+          "write": 2128674,
+          "peak_kib": 12296
         },
         {
-          "read": 3082322,
-          "decode": 4804514,
-          "transform": 113890954,
-          "encode": 99328,
-          "write": 4496532,
-          "peak_kib": 22884
+          "read": 3099136,
+          "decode": 2744374,
+          "transform": 11063224,
+          "encode": 361,
+          "write": 2290667,
+          "peak_kib": 12296
         },
         {
-          "read": 4089514,
-          "decode": 5513223,
-          "transform": 117504661,
-          "encode": 127284,
-          "write": 3768241,
-          "peak_kib": 22888
+          "read": 3189565,
+          "decode": 2893723,
+          "transform": 11051183,
+          "encode": 160,
+          "write": 2185611,
+          "peak_kib": 12296
         }
       ],
-      "median_ms": 114.185,
-      "mp_s": 18.16,
-      "median_peak_kib": 22884
+      "median_ms": 11.051,
+      "mp_s": 187.636,
+      "median_peak_kib": 12296
     },
     {
       "shape": "1920x1080",
@@ -322,33 +322,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 3429385,
-          "decode": 4672313,
-          "transform": 17958837,
-          "encode": 110368,
-          "write": 3101445,
-          "peak_kib": 22888
+          "read": 3171160,
+          "decode": 2826767,
+          "transform": 3613927,
+          "encode": 340,
+          "write": 2113445,
+          "peak_kib": 12296
         },
         {
-          "read": 3653413,
-          "decode": 5607300,
-          "transform": 18476972,
-          "encode": 108702,
-          "write": 3048991,
-          "peak_kib": 22888
+          "read": 3167443,
+          "decode": 2847125,
+          "transform": 3670152,
+          "encode": 471,
+          "write": 2043095,
+          "peak_kib": 12296
         },
         {
-          "read": 2893916,
-          "decode": 3943772,
-          "transform": 16134316,
-          "encode": 93869,
-          "write": 2831753,
-          "peak_kib": 22888
+          "read": 3138700,
+          "decode": 2854379,
+          "transform": 3639936,
+          "encode": 250,
+          "write": 1999082,
+          "peak_kib": 12296
         }
       ],
-      "median_ms": 17.959,
-      "mp_s": 115.464,
-      "median_peak_kib": 22888
+      "median_ms": 3.64,
+      "mp_s": 569.68,
+      "median_peak_kib": 12296
     },
     {
       "shape": "1920x1080",
@@ -356,33 +356,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 2723426,
-          "decode": 3891692,
-          "transform": 115717015,
-          "encode": 90286,
-          "write": 1291634,
-          "peak_kib": 24424
+          "read": 3086131,
+          "decode": 2674363,
+          "transform": 13215724,
+          "encode": 160,
+          "write": 876176,
+          "peak_kib": 14068
         },
         {
-          "read": 3141069,
-          "decode": 4017976,
-          "transform": 116708261,
-          "encode": 87703,
-          "write": 1070646,
-          "peak_kib": 24424
+          "read": 3138609,
+          "decode": 2864208,
+          "transform": 13328213,
+          "encode": 310,
+          "write": 724062,
+          "peak_kib": 14068
         },
         {
-          "read": 3269562,
-          "decode": 4493700,
-          "transform": 117048971,
-          "encode": 90453,
-          "write": 993359,
-          "peak_kib": 24420
+          "read": 3164708,
+          "decode": 2761897,
+          "transform": 13197860,
+          "encode": 180,
+          "write": 655825,
+          "peak_kib": 14068
         }
       ],
-      "median_ms": 116.708,
-      "mp_s": 17.767,
-      "median_peak_kib": 24424
+      "median_ms": 13.216,
+      "mp_s": 156.904,
+      "median_peak_kib": 14068
     },
     {
       "shape": "1920x1080",
@@ -390,33 +390,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 2800130,
-          "decode": 4418621,
-          "transform": 73552849,
-          "encode": 87828,
-          "write": 2944872,
-          "peak_kib": 22888
+          "read": 3099908,
+          "decode": 2859488,
+          "transform": 8195451,
+          "encode": 260,
+          "write": 1897092,
+          "peak_kib": 12296
         },
         {
-          "read": 2896750,
-          "decode": 4015435,
-          "transform": 73295448,
-          "encode": 89453,
-          "write": 2842336,
-          "peak_kib": 22888
+          "read": 2991896,
+          "decode": 2600054,
+          "transform": 8234854,
+          "encode": 261,
+          "write": 1977732,
+          "peak_kib": 12296
         },
         {
-          "read": 3258271,
-          "decode": 4669690,
-          "transform": 86342947,
-          "encode": 90954,
-          "write": 3267604,
-          "peak_kib": 22888
+          "read": 3081433,
+          "decode": 2650528,
+          "transform": 8062723,
+          "encode": 160,
+          "write": 2179008,
+          "peak_kib": 12296
         }
       ],
-      "median_ms": 73.553,
-      "mp_s": 28.192,
-      "median_peak_kib": 22888
+      "median_ms": 8.195,
+      "mp_s": 253.018,
+      "median_peak_kib": 12296
     },
     {
       "shape": "1920x1080",
@@ -424,33 +424,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 2882959,
-          "decode": 4118180,
-          "transform": 270605090,
-          "encode": 90745,
-          "write": 3135112,
-          "peak_kib": 23016
+          "read": 3164178,
+          "decode": 2937945,
+          "transform": 32361167,
+          "encode": 361,
+          "write": 2191471,
+          "peak_kib": 12424
         },
         {
-          "read": 3157235,
-          "decode": 4258297,
-          "transform": 259009018,
-          "encode": 89953,
-          "write": 2795756,
-          "peak_kib": 23016
+          "read": 3068148,
+          "decode": 2793546,
+          "transform": 31941153,
+          "encode": 772,
+          "write": 2231677,
+          "peak_kib": 12424
         },
         {
-          "read": 2764633,
-          "decode": 3837863,
-          "transform": 257614410,
-          "encode": 92494,
-          "write": 3494383,
-          "peak_kib": 22888
+          "read": 3136465,
+          "decode": 2738813,
+          "transform": 31777177,
+          "encode": 270,
+          "write": 2074773,
+          "peak_kib": 12424
         }
       ],
-      "median_ms": 259.009,
-      "mp_s": 8.006,
-      "median_peak_kib": 23016
+      "median_ms": 31.941,
+      "mp_s": 64.919,
+      "median_peak_kib": 12424
     },
     {
       "shape": "1920x1080",
@@ -458,33 +458,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 2696387,
-          "decode": 3714204,
-          "transform": 66986705,
-          "encode": 108410,
-          "write": 3619210,
-          "peak_kib": 22884
+          "read": 2934629,
+          "decode": 2579616,
+          "transform": 8308221,
+          "encode": 260,
+          "write": 1980056,
+          "peak_kib": 12296
         },
         {
-          "read": 2668472,
-          "decode": 3701163,
-          "transform": 68814600,
-          "encode": 109368,
-          "write": 3089823,
-          "peak_kib": 22884
+          "read": 3149320,
+          "decode": 2898632,
+          "transform": 8679775,
+          "encode": 510,
+          "write": 2442590,
+          "peak_kib": 12296
         },
         {
-          "read": 2770508,
-          "decode": 3921400,
-          "transform": 70413342,
-          "encode": 101994,
-          "write": 2969913,
-          "peak_kib": 22888
+          "read": 3135654,
+          "decode": 2864528,
+          "transform": 8404050,
+          "encode": 421,
+          "write": 2231015,
+          "peak_kib": 12296
         }
       ],
-      "median_ms": 68.815,
-      "mp_s": 30.133,
-      "median_peak_kib": 22884
+      "median_ms": 8.404,
+      "mp_s": 246.738,
+      "median_peak_kib": 12296
     },
     {
       "shape": "1920x1080",
@@ -492,33 +492,33 @@
       "stage": "encode",
       "samples_ns": [
         {
-          "read": 2642890,
-          "decode": 4399331,
-          "transform": 46081,
-          "encode": 114789175,
-          "write": 433558,
-          "peak_kib": 23784
+          "read": 3153547,
+          "decode": 2833441,
+          "transform": 421,
+          "encode": 29984109,
+          "write": 216954,
+          "peak_kib": 13172
         },
         {
-          "read": 2536604,
-          "decode": 3806823,
-          "transform": 39956,
-          "encode": 113998886,
-          "write": 341564,
-          "peak_kib": 23784
+          "read": 3157525,
+          "decode": 2851314,
+          "transform": 391,
+          "encode": 30166019,
+          "write": 228086,
+          "peak_kib": 13172
         },
         {
-          "read": 2895375,
-          "decode": 4031603,
-          "transform": 43622,
-          "encode": 117654469,
-          "write": 352604,
-          "peak_kib": 23780
+          "read": 3040837,
+          "decode": 2660748,
+          "transform": 361,
+          "encode": 29758228,
+          "write": 198310,
+          "peak_kib": 13172
         }
       ],
-      "median_ms": 114.789,
-      "mp_s": 18.064,
-      "median_peak_kib": 23784
+      "median_ms": 29.984,
+      "mp_s": 69.157,
+      "median_peak_kib": 13172
     },
     {
       "shape": "1920x1080",
@@ -526,33 +526,33 @@
       "stage": "decode",
       "samples_ns": [
         {
-          "read": 962778,
-          "decode": 140033220,
-          "transform": 43247,
-          "encode": 94661,
-          "write": 3421763,
-          "peak_kib": 23016
+          "read": 16881,
+          "decode": 19863334,
+          "transform": 181,
+          "encode": 260,
+          "write": 2203755,
+          "peak_kib": 12660
         },
         {
-          "read": 938197,
-          "decode": 137092144,
-          "transform": 42581,
-          "encode": 94578,
-          "write": 3333852,
-          "peak_kib": 23016
+          "read": 14778,
+          "decode": 19932022,
+          "transform": 391,
+          "encode": 470,
+          "write": 2247025,
+          "peak_kib": 12660
         },
         {
-          "read": 929614,
-          "decode": 137309048,
-          "transform": 41456,
-          "encode": 90620,
-          "write": 3368683,
-          "peak_kib": 23016
+          "read": 14927,
+          "decode": 19918708,
+          "transform": 371,
+          "encode": 331,
+          "write": 2107284,
+          "peak_kib": 12660
         }
       ],
-      "median_ms": 137.309,
-      "mp_s": 15.102,
-      "median_peak_kib": 23016
+      "median_ms": 19.919,
+      "mp_s": 104.103,
+      "median_peak_kib": 12660
     },
     {
       "shape": "3840x2160",
@@ -560,33 +560,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 11387393,
-          "decode": 13646556,
-          "transform": 445241855,
-          "encode": 109203,
-          "write": 11224030,
-          "peak_kib": 59368
+          "read": 12553517,
+          "decode": 11336415,
+          "transform": 44183900,
+          "encode": 571,
+          "write": 7691039,
+          "peak_kib": 48776
         },
         {
-          "read": 8688174,
-          "decode": 14651877,
-          "transform": 428303706,
-          "encode": 110952,
-          "write": 12013152,
-          "peak_kib": 59368
+          "read": 12522349,
+          "decode": 11508165,
+          "transform": 44185032,
+          "encode": 371,
+          "write": 8946693,
+          "peak_kib": 48776
         },
         {
-          "read": 10102510,
-          "decode": 13588146,
-          "transform": 456139729,
-          "encode": 137992,
-          "write": 14199532,
-          "peak_kib": 59160
+          "read": 12682087,
+          "decode": 11659679,
+          "transform": 44170926,
+          "encode": 501,
+          "write": 8335151,
+          "peak_kib": 48776
         }
       ],
-      "median_ms": 445.242,
-      "mp_s": 18.629,
-      "median_peak_kib": 59368
+      "median_ms": 44.184,
+      "mp_s": 187.724,
+      "median_peak_kib": 48776
     },
     {
       "shape": "3840x2160",
@@ -594,33 +594,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 11406981,
-          "decode": 17302357,
-          "transform": 71594126,
-          "encode": 139575,
-          "write": 15574829,
-          "peak_kib": 59376
+          "read": 12326413,
+          "decode": 11001840,
+          "transform": 14394344,
+          "encode": 541,
+          "write": 8256174,
+          "peak_kib": 48776
         },
         {
-          "read": 9286142,
-          "decode": 15853480,
-          "transform": 69014813,
-          "encode": 132575,
-          "write": 11778252,
-          "peak_kib": 59368
+          "read": 12510096,
+          "decode": 11204118,
+          "transform": 14497937,
+          "encode": 321,
+          "write": 8811066,
+          "peak_kib": 48776
         },
         {
-          "read": 8339113,
-          "decode": 13810596,
-          "transform": 66466582,
-          "encode": 96703,
-          "write": 10718270,
-          "peak_kib": 59364
+          "read": 12382688,
+          "decode": 11182808,
+          "transform": 14521471,
+          "encode": 450,
+          "write": 8606739,
+          "peak_kib": 48776
         }
       ],
-      "median_ms": 69.015,
-      "mp_s": 120.183,
-      "median_peak_kib": 59368
+      "median_ms": 14.498,
+      "mp_s": 572.109,
+      "median_peak_kib": 48776
     },
     {
       "shape": "3840x2160",
@@ -628,33 +628,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 8361778,
-          "decode": 13899548,
-          "transform": 525480632,
-          "encode": 110202,
-          "write": 5384322,
-          "peak_kib": 65384
+          "read": 12515977,
+          "decode": 11500691,
+          "transform": 52707690,
+          "encode": 752,
+          "write": 3122159,
+          "peak_kib": 55028
         },
         {
-          "read": 12071613,
-          "decode": 15487089,
-          "transform": 840252440,
-          "encode": 174699,
-          "write": 10813228,
-          "peak_kib": 65324
+          "read": 12204024,
+          "decode": 11323831,
+          "transform": 52207489,
+          "encode": 470,
+          "write": 2301737,
+          "peak_kib": 55028
         },
         {
-          "read": 23568558,
-          "decode": 31086846,
-          "transform": 1094674670,
-          "encode": 120160,
-          "write": 4312760,
-          "peak_kib": 65128
+          "read": 12494987,
+          "decode": 11424248,
+          "transform": 52365083,
+          "encode": 491,
+          "write": 2490760,
+          "peak_kib": 55028
         }
       ],
-      "median_ms": 840.252,
-      "mp_s": 9.871,
-      "median_peak_kib": 65324
+      "median_ms": 52.365,
+      "mp_s": 158.396,
+      "median_peak_kib": 55028
     },
     {
       "shape": "3840x2160",
@@ -662,33 +662,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 9327065,
-          "decode": 14875381,
-          "transform": 540831587,
-          "encode": 100828,
-          "write": 16220056,
-          "peak_kib": 59368
+          "read": 12186652,
+          "decode": 11173721,
+          "transform": 47396207,
+          "encode": 571,
+          "write": 7491596,
+          "peak_kib": 48776
         },
         {
-          "read": 11001139,
-          "decode": 14715561,
-          "transform": 563510229,
-          "encode": 95787,
-          "write": 18353943,
-          "peak_kib": 59364
+          "read": 12149022,
+          "decode": 11239183,
+          "transform": 47142804,
+          "encode": 541,
+          "write": 8651833,
+          "peak_kib": 48776
         },
         {
-          "read": 10216101,
-          "decode": 17574402,
-          "transform": 792958442,
-          "encode": 104452,
-          "write": 13085613,
-          "peak_kib": 59368
+          "read": 12629138,
+          "decode": 11636044,
+          "transform": 47343799,
+          "encode": 541,
+          "write": 8599034,
+          "peak_kib": 48776
         }
       ],
-      "median_ms": 563.51,
-      "mp_s": 14.719,
-      "median_peak_kib": 59368
+      "median_ms": 47.344,
+      "mp_s": 175.195,
+      "median_peak_kib": 48776
     },
     {
       "shape": "3840x2160",
@@ -696,33 +696,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 12801754,
-          "decode": 23725152,
-          "transform": 1112738428,
-          "encode": 107327,
-          "write": 14965097,
-          "peak_kib": 59496
+          "read": 12453300,
+          "decode": 11403059,
+          "transform": 127323869,
+          "encode": 561,
+          "write": 8715292,
+          "peak_kib": 48904
         },
         {
-          "read": 14449708,
-          "decode": 14929807,
-          "transform": 1093904927,
-          "encode": 91745,
-          "write": 17340971,
-          "peak_kib": 59368
+          "read": 12063653,
+          "decode": 11046183,
+          "transform": 127405882,
+          "encode": 471,
+          "write": 8871372,
+          "peak_kib": 48904
         },
         {
-          "read": 8995926,
-          "decode": 13360229,
-          "transform": 1054473276,
-          "encode": 89371,
-          "write": 15581779,
-          "peak_kib": 59496
+          "read": 12662139,
+          "decode": 11510189,
+          "transform": 127298712,
+          "encode": 601,
+          "write": 8266945,
+          "peak_kib": 48904
         }
       ],
-      "median_ms": 1093.905,
-      "mp_s": 7.582,
-      "median_peak_kib": 59496
+      "median_ms": 127.324,
+      "mp_s": 65.144,
+      "median_peak_kib": 48904
     },
     {
       "shape": "3840x2160",
@@ -730,33 +730,33 @@
       "stage": "transform",
       "samples_ns": [
         {
-          "read": 10990696,
-          "decode": 13025418,
-          "transform": 268476444,
-          "encode": 108620,
-          "write": 10986073,
-          "peak_kib": 59368
+          "read": 12165883,
+          "decode": 11112637,
+          "transform": 33253363,
+          "encode": 681,
+          "write": 8503165,
+          "peak_kib": 48776
         },
         {
-          "read": 7598090,
-          "decode": 12740520,
-          "transform": 269095887,
-          "encode": 98661,
-          "write": 10459477,
-          "peak_kib": 59364
+          "read": 12914791,
+          "decode": 11475965,
+          "transform": 33248824,
+          "encode": 381,
+          "write": 8602100,
+          "peak_kib": 48776
         },
         {
-          "read": 7671585,
-          "decode": 14206941,
-          "transform": 266085133,
-          "encode": 97079,
-          "write": 10361816,
-          "peak_kib": 59368
+          "read": 12743592,
+          "decode": 11641645,
+          "transform": 33237163,
+          "encode": 471,
+          "write": 8310916,
+          "peak_kib": 48776
         }
       ],
-      "median_ms": 268.476,
-      "mp_s": 30.894,
-      "median_peak_kib": 59368
+      "median_ms": 33.249,
+      "mp_s": 249.464,
+      "median_peak_kib": 48776
     },
     {
       "shape": "3840x2160",
@@ -764,33 +764,33 @@
       "stage": "encode",
       "samples_ns": [
         {
-          "read": 8976640,
-          "decode": 13160164,
-          "transform": 37832,
-          "encode": 422809163,
-          "write": 481724,
-          "peak_kib": 60432
+          "read": 12095802,
+          "decode": 11132324,
+          "transform": 470,
+          "encode": 119732447,
+          "write": 274743,
+          "peak_kib": 49908
         },
         {
-          "read": 7792373,
-          "decode": 12738399,
-          "transform": 45539,
-          "encode": 505860030,
-          "write": 602385,
-          "peak_kib": 60516
+          "read": 12256974,
+          "decode": 11055871,
+          "transform": 471,
+          "encode": 119815211,
+          "write": 257611,
+          "peak_kib": 49908
         },
         {
-          "read": 9896885,
-          "decode": 16615899,
-          "transform": 278027,
-          "encode": 1187412460,
-          "write": 634675,
-          "peak_kib": 60428
+          "read": 12661809,
+          "decode": 11496033,
+          "transform": 471,
+          "encode": 120252137,
+          "write": 239417,
+          "peak_kib": 49908
         }
       ],
-      "median_ms": 505.86,
-      "mp_s": 16.397,
-      "median_peak_kib": 60432
+      "median_ms": 119.815,
+      "mp_s": 69.227,
+      "median_peak_kib": 49908
     },
     {
       "shape": "3840x2160",
@@ -798,33 +798,33 @@
       "stage": "decode",
       "samples_ns": [
         {
-          "read": 1282682,
-          "decode": 1189537091,
-          "transform": 63496,
-          "encode": 128160,
-          "write": 72349337,
-          "peak_kib": 59496
+          "read": 34805,
+          "decode": 81322587,
+          "transform": 491,
+          "encode": 351,
+          "write": 8944950,
+          "peak_kib": 49140
         },
         {
-          "read": 1487671,
-          "decode": 1706047013,
-          "transform": 46706,
-          "encode": 102328,
-          "write": 53189796,
-          "peak_kib": 59492
+          "read": 38913,
+          "decode": 80035092,
+          "transform": 451,
+          "encode": 451,
+          "write": 8869729,
+          "peak_kib": 49140
         },
         {
-          "read": 1125025,
-          "decode": 865609650,
-          "transform": 56080,
-          "encode": 132410,
-          "write": 30250423,
-          "peak_kib": 59616
+          "read": 39825,
+          "decode": 80963355,
+          "transform": 461,
+          "encode": 360,
+          "write": 8827481,
+          "peak_kib": 49140
         }
       ],
-      "median_ms": 1189.537,
-      "mp_s": 6.973,
-      "median_peak_kib": 59496
+      "median_ms": 80.963,
+      "mp_s": 102.446,
+      "median_peak_kib": 49140
     }
   ]
 }

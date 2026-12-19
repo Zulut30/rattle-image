@@ -9,8 +9,10 @@ const effects = new Map(Object.entries({
     gameboy:'Four greens', shift:'RGB shift', posterize:'Posterize', scramble:'Scramble',
     blur:'Blur', sharpen:'Sharpen', invert:'Invert',
 }));
-let scene = 'summit';
-let active = 'duotone';
+const params = new URLSearchParams(location.search);
+let scene = params.get('scene') === 'harbor' ? 'harbor' : 'summit';
+const initial = params.get('filter') || '';
+let active = effects.has(initial) ? initial : 'duotone';
 const pathFor = (key = '') => 'gallery/' + scene + (key ? '-' + key : '') + '.png';
 const divider = el<HTMLInputElement>('divider');
 function split() { el('compare').style.setProperty('--x',divider.value + '%'); }
@@ -18,11 +20,14 @@ divider.oninput = split;
 function render() {
     image('before').src = pathFor();
     image('after').src = pathFor(active);
+    const description = scene === 'summit' ? 'mountain sunset over a lake' : 'night skyline across the harbor';
+    image('before').alt = 'Original ' + description;
+    image('after').alt = effects.get(active) + ' effect on a ' + description;
     el('effect').textContent = effects.get(active)!;
     el('count').textContent = effects.size + ' EFFECTS';
     el<HTMLAnchorElement>('download').href = pathFor(active);
-    el('command').textContent = 'rimg ' + scene + '.png result.png ' + plates.operations[active];
-    el('verify').textContent = 'rimg verify ' + scene + '.png ' + scene + '-restored.png';
+    el('command').textContent = 'rimg assets/gallery/' + scene + '.png result.png ' + plates.operations[active];
+    el('verify').textContent = 'rimg verify assets/gallery/' + scene + '.png assets/gallery/' + scene + '-restored.png';
     el('diff').textContent = plates.comparisons[scene];
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-scene]')) {
         b.setAttribute('aria-pressed',String(b.dataset.scene === scene));
@@ -56,6 +61,18 @@ for (const [key,label] of effects) {
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-scene]')) {
     b.onclick = () => { scene = b.dataset.scene!; render(); };
 }
+el('share').onclick = async () => {
+    const link = new URL('https://zulut30.github.io/rattle-image/');
+    link.search = new URLSearchParams({scene, filter: active}).toString();
+    if (location.origin === link.origin) history.replaceState(null, '', link.href);
+    try {
+        await navigator.clipboard.writeText(link.href);
+        el('share').textContent = 'Copied';
+    } catch {
+        window.prompt('Copy this link', link.href);
+    }
+    setTimeout(() => { el('share').textContent = 'Copy link'; },1800);
+};
 el('copy').onclick = async () => {
     try {
         await navigator.clipboard.writeText(el('command').textContent!);
@@ -89,7 +106,7 @@ function updateRows() {
 }
 if (repo) {
     el<HTMLAnchorElement>('github').href = 'https://github.com/'+repo;
-    el('github').textContent = 'GitHub ↗';
+    el('github').textContent = 'Star on GitHub ↗';
 }
 sizeChoice.onchange = updateRows;
 render();

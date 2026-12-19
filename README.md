@@ -8,6 +8,7 @@
   <a href="docs/BUILD.md">Build from source</a>
 </p>
 <p align="center">
+  <a href="https://github.com/Zulut30/rattle-image/actions/workflows/checks.yml"><img alt="Documentation and demo" src="https://github.com/Zulut30/rattle-image/actions/workflows/checks.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-ff7955"></a>
   <a href="docs/BUILD.md"><img alt="Linux x86-64" src="https://img.shields.io/badge/Linux-x86--64_v3-34353d"></a>
   <a href="docs/VERIFICATION.md"><img alt="AnTT scope" src="https://img.shields.io/badge/AnTT-model_%2B_kernels-65549b"></a>
@@ -41,7 +42,7 @@ Independent, experimental work on Anthropic's [research-preview Rattle language]
 
 ## Quick start
 
-With a built compiler in the sibling Rattle checkout, on Linux x86-64-v3:
+Explore the [hosted gallery](https://zulut30.github.io/rattle-image/) without installing the compiler. To run the CLI on Linux x86-64-v3, follow the [toolchain instructions](docs/BUILD.md) and then run
 
 ```sh
 ./scripts/dev.sh
@@ -80,6 +81,8 @@ The .rt files use Rattle's own compiler, including its checked-operator dialect.
 
 ## Visual filter gallery
 
+Try a before and after slider for [Sobel edges](https://zulut30.github.io/rattle-image/?scene=summit&filter=sobel), [ASCII art](https://zulut30.github.io/rattle-image/?scene=harbor&filter=ascii) or [ordered dithering](https://zulut30.github.io/rattle-image/?scene=summit&filter=dither). Each PNG comes from the same command you can copy in the demo.
+
 | Summit | Harbor |
 |---|---|
 | ![RGB shift](assets/gallery/summit-shift.png) | ![Harbor duotone](assets/gallery/harbor-duotone.png) |
@@ -97,7 +100,7 @@ The development CLI passed 332 invocations covering exact reference pixels, malf
 
 ## Benchmarks
 
-[72 samples](benchmarks/results.json) cover eight operations at three sizes. On this emulated Linux development setup, the 1080p median was 17.959 ms for invert and 259.009 ms for radius-three box blur. These numbers include translation overhead and concurrent build load. [Reproduction and methodology](benchmarks/README.md)
+[72 samples](benchmarks/results.json) cover eight operations at three sizes. On native Linux x86-64, a single thread processed 1080p RGB in a median of **3.640 ms** for invert and **31.941 ms** for radius-three box blur. Timings exclude file I/O. See the [GitHub Actions run](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) for the development build. [Reproduction and methodology](benchmarks/README.md)
 
 ## Supported formats
 
