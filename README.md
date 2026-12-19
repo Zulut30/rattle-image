@@ -3,6 +3,7 @@
 <p align="center">Image processing in Rattle · PNG and QOI codecs, pixel art filters and reversible transforms.</p>
 <p align="center">
   <a href="https://zulut30.github.io/rattle-image/"><b>Try the interactive gallery</b></a> ·
+  <a href="https://github.com/Zulut30/rattle-image/releases/tag/v0.1.0">Download source</a> ·
   <a href="docs/CLI.md">CLI reference</a> ·
   <a href="docs/VERIFICATION.md">AnTT proofs</a> ·
   <a href="docs/BUILD.md">Build from source</a>
@@ -55,7 +56,7 @@ For the static demo alone, run `cd demo && npm ci --ignore-scripts && npm run bu
 
 ## Installation
 
-See [build from source](docs/BUILD.md) for the exact revision, bootstrap, Apple Silicon notes and reproduction steps. The first compiler build is expensive. The quick path calls the compiler's development mode with proofs omitted. The full Bazel gate is separate. The public preview is distributed as source.
+See [build from source](docs/BUILD.md) for the exact revision, bootstrap, Apple Silicon notes and reproduction steps. The first compiler build is expensive. The quick path calls the compiler's development mode with proofs omitted. The full Bazel gate is separate. The [experimental prerelease](https://github.com/Zulut30/rattle-image/releases/tag/v0.1.0) contains source, the offline gallery and their SHA-256 checksums.
 
 ## Usage
 

@@ -1,38 +1,59 @@
-"""Assemble local source and Pages archives without publishing or staging files."""
-from pathlib import Path
+"""Build a source-only GitHub preview from HEAD and an isolated Pages build."""
 import hashlib
+import os
+from pathlib import Path
 import subprocess
+import tempfile
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
 dist = root/'dist'
 dist.mkdir(exist_ok=True)
-files = subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','-z'],cwd=root)
-allowed = set('assets benchmarks cli codecs demo docs examples kernels marketing model checks scripts smoke src tests .github'.split())
-paths = []
-for raw in files.split(b'\0'):
-    if not raw:
-        continue
-    f = Path(raw.decode())
-    if (len(f.parts)==1 and (f.name in {'.bazelrc','.bazelversion','.gitignore','MODULE.bazel.lock','LICENSE'} or f.suffix in {'.md','.bazel'})) or f.parts[0] in allowed:
-        paths.append(f)
-assert Path('README.md') in paths and Path('src/lib.rt') in paths
-assert not any(f.is_absolute() or '..' in f.parts or '.env' in f.parts or 'node_modules' in f.parts or 'dist' in f.parts for f in paths)
+source = dist/'rattle-image-0.1.0-source.zip'
+pages = dist/'rattle-image-0.1.0-pages.zip'
 
-def bundle(dest,base,paths,prefix=''):
-    with zipfile.ZipFile(dest,'w',compression=zipfile.ZIP_DEFLATED) as z:
-        for path in sorted(paths):
-            assert not (base/path).is_symlink()
-            z.write(base/path,prefix+path.as_posix())
-    with zipfile.ZipFile(dest) as z:
-        assert z.testzip() is None
-        print(dest.name, len(z.namelist()),'files')
 
-bundle(dist/'rattle-image-0.1.0-source.zip',root,paths,'rattle-image/')
-site = root/'demo/dist'
-assert (site/'index.html').exists() and (site/'docs/CLI.html').exists()
-bundle(dist/'rattle-image-0.1.0-pages.zip',site,[p.relative_to(site) for p in site.rglob('*') if p.is_file()])
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=root)
+
+
+def inspect(archive):
+    with zipfile.ZipFile(archive) as z:
+        if z.testzip() is not None:
+            raise ValueError('Damaged archive')
+        for name in z.namelist():
+            path = Path(name)
+            if (path.is_absolute() or set(path.parts) & {'..','.git','__pycache__','.cache',
+                    'node_modules','.env','campaign','dist'} or path.suffix in {'.key','.pem','.pyc'}
+                    or path.name in {'rimg','rattle'} and not name.endswith('/')):
+                raise ValueError(f'Unexpected file in public archive: {name}')
+        print(archive.name, len(z.namelist()), 'entries')
+
+
+if git('status','--porcelain','--untracked-files=no').strip():
+    raise SystemExit('Commit the reviewed changes first. The source archive is built from HEAD.')
+revision = git('rev-parse','HEAD').decode().strip()
+git('archive', '--format=zip', '--prefix=rattle-image/', '-o', str(source), revision)
+inspect(source)
+with tempfile.TemporaryDirectory() as temp:
+    with zipfile.ZipFile(source) as z:
+        z.extractall(temp)
+    project = Path(temp)/'rattle-image'
+    demo = project/'demo'
+    env = dict(os.environ, GITHUB_REPOSITORY='Zulut30/rattle-image')
+    for cmd in (['npm','ci','--ignore-scripts','--no-fund','--no-audit'], ['npm','run','build']):
+        subprocess.run(cmd, cwd=demo, env=env, check=True)
+    subprocess.run(['python3','scripts/check-site.py'], cwd=project, check=True)
+    subprocess.run(['python3','scripts/check-docs.py'], cwd=project, check=True)
+    site = demo/'dist'
+    with zipfile.ZipFile(pages, 'w', compression=zipfile.ZIP_DEFLATED) as z:
+        for path in sorted(site.rglob('*')):
+            if path.is_symlink():
+                raise ValueError(f'Unexpected symlink: {path}')
+            if path.is_file():
+                z.write(path, path.relative_to(site).as_posix())
+    inspect(pages)
 with (dist/'SHA256SUMS').open('w') as f:
-    for binary in sorted(dist.iterdir()):
-        if binary.name.endswith(('.zip','.tar.gz')) or binary.name == 'rimg':
-            print(hashlib.sha256(binary.read_bytes()).hexdigest(),binary.name,sep='  ',file=f)
+    for archive in (source, pages):
+        print(hashlib.sha256(archive.read_bytes()).hexdigest(), archive.name, sep='  ', file=f)
+print('Source revision', revision)

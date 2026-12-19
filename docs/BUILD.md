@@ -19,7 +19,7 @@ The documented direct compiler path compiles upstream source crates, this librar
 
 ## Tests and checks
 
-Use Python 3.12+ with Pillow for independent decoding. The Linux validation run used Ubuntu's Pillow 10.2.0. The release art uses Pillow 12.2.0. To install the latter in an isolated environment, run the following.
+Use Python 3.12+ with Pillow for independent decoding. The local Linux run used Ubuntu's Pillow 10.2.0. The hosted Linux run used Pillow 12.2.0. The release art uses Pillow 12.2.0. To install the latter in an isolated environment, run the following.
 
 ```sh
 python3 -m venv .venv
@@ -61,7 +61,7 @@ npm run build
 python3 serve.py
 ```
 
-The first command draws original pixel art from a fixed seed. The second runs the CLI for every plate and records the real comparisons. The third uses Pillow for composition and type and FFmpeg with libx264 for a silent 16-second film. It needs the generated .cache/frames folder. The original build used FFmpeg 9.0.2 with Arial Bold and Andale Mono on macOS. DejaVu Sans Bold and DejaVu Sans Mono are Linux fallbacks. Font and encoder versions affect presentation bytes. The browser uses pregenerated PNGs. The site can build directly from the tracked assets, without any native toolchain. Node 24.16.0 and TypeScript 5.9.3 were used. Serve demo/dist at localhost port 8787 or open its index.html. Set GITHUB_REPOSITORY to the real owner/name at build time for the project link. Otherwise the header credits the upstream language. Local builds do not deploy. The main branch deploys via GitHub Pages.
+The first command draws original pixel art from a fixed seed. The second runs the CLI for every plate and records the real comparisons. The third uses Pillow for composition and type and FFmpeg with libx264 for a silent 16-second film. It needs the generated .cache/frames folder. The original build used FFmpeg 9.0.2 with Arial Bold and Andale Mono on macOS. DejaVu Sans Bold and DejaVu Sans Mono are Linux fallbacks. Font and encoder versions affect presentation bytes. The browser uses pregenerated PNGs. The site can build directly from the tracked assets, without any native toolchain. Node 24.16.0 and TypeScript 5.9.3 were used. Serve demo/dist at localhost port 8787 or open its index.html. Set GITHUB_REPOSITORY to the real owner/name at build time for the project link. Otherwise the header links to the original project. Local builds do not deploy. The main branch deploys via GitHub Pages.
 
 ## Continuous integration
 
@@ -75,4 +75,4 @@ The final CLI was tested with Ubuntu Python 3.12.3, Pillow 10.2.0 and QEMU 10.0.
 
 A clean unpack of the source ZIP rebuilt the identical development ELF with the same compiler, sources and Linux environment. The full native gate is still open. The local 8 GiB VM ran short of memory during a cold upstream core theorem check and that run was stopped. The native source bootstrap has not been run here.
 
-From a reviewed Git checkout, `python3 scripts/bundle.py` creates source and static site ZIPs and SHA256SUMS under dist. It includes untracked files in project directories, so inspect the ZIP inventory before sharing. The site zip contains the contents of demo/dist. Neither archive contains the language toolchain or a Rattle executable.
+From a reviewed Git checkout, `python3 scripts/bundle.py` creates source and static site ZIPs and SHA256SUMS under dist. The script packages committed files from HEAD, rebuilds the site from the extracted archive in an isolated directory with locked npm dependencies and checks local links. SHA256SUMS covers only the two public ZIPs. Neither archive contains the language toolchain or a Rattle executable.
