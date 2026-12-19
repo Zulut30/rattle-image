@@ -34,7 +34,7 @@ bazel build //checks:libraries
 
 The last two commands need Bazel 9.3.1. The kernel script requests the kernel development target to construct the checked logic and core contracts and then invokes the compiler's theorem and typing phases separately. AnTT checks the standalone project without cache. The libraries target requests the original Bazel theorem and typing actions for kernels, raster and codecs. It checks them against dependency contracts. The project sets checked=off in .bazelrc to rebuild logic and proofs locally instead of accepting upstream prechecked outputs.
 
-To attempt the stronger clean verification gate, run these separately. This path can take significantly longer. A missing verdict blocks a verified release.
+To reproduce the full dependency and executable checks, run the following commands. This path can take significantly longer. A missing verdict blocks a verified release.
 
 ```sh
 bazel build //kernels //:raster //codecs //cli:rimg //examples:example
@@ -73,6 +73,6 @@ The separate [Linux experiment](https://github.com/Zulut30/rattle-image/actions/
 
 The final CLI was tested with Ubuntu Python 3.12.3, Pillow 10.2.0 and QEMU 10.0.13. The main harness ran 283 CLI calls. An additional 49 calls covered fixed color, effect, geometry and alpha vectors, all five PNG predictors, one-byte IDAT fragments and independent coordinate enumeration including the permutation's exact order. The preview build used Apple Silicon Node 24.16.0 with the npm lockfile. The exact benchmark binary digest is in benchmarks/results.json. The script scripts/package.py dist/rimg bundles a local development archive and checksum. Review the notices before redistribution.
 
-A clean unpack of the source ZIP rebuilt the identical development ELF with the same compiler, sources and Linux environment. The full native gate is still open. The local 8 GiB VM ran short of memory during a cold upstream core theorem check and that run was stopped. The native source bootstrap has not been run here.
+A clean unpack of the source ZIP rebuilt the identical development ELF with the same compiler, sources and Linux environment. The [hosted native experiment](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) completed the full Bazel dependency and executable checks and passed all 332 calls again on the checked build. Its pinned compiler is separate from the pending source bootstrap. The local 8 GiB VM ran short of memory during a cold upstream core theorem check and that run was stopped. The native source bootstrap has not been run here.
 
 From a reviewed Git checkout, `python3 scripts/bundle.py` creates source and static site ZIPs and SHA256SUMS under dist. The script packages committed files from HEAD, rebuilds the site from the extracted archive in an isolated directory with locked npm dependencies and checks local links. SHA256SUMS covers only the two public ZIPs. Neither archive contains the language toolchain or a Rattle executable.

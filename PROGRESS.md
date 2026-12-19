@@ -41,3 +41,7 @@ Ran 37 independent golden CLI vectors after the 283-call suite. Sampled the exac
 
 ## Public source preview
 Published the source and GitHub Pages gallery. Enabled private reporting. Ran both CLI harnesses on a native Linux x86-64 runner and collected 72 new observations. The development ELF digest matches the local QEMU experiment. Preserved the original samples in benchmarks/emulated.json. Added filter links, share controls, a sitemap and automated checks of canonical URLs, structured data and local links.
+
+## Native executable verdict
+
+[Linux run 50530592454](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) completed in 16 minutes. AnTT was built from source. The 18 model declarations passed without holes. The negative kernel control was rejected as expected. Bazel checked the dependency graph and the linked CLI verdict. The API example and all 332 CLI calls passed on each build path. This supersedes the earlier local VM limitation for the executable check. The compiler came from two matching hash-pinned unofficial builds. The independent toolchain bootstrap and binary release audit are outstanding. Version 0.1.0 ships source and a static site only.

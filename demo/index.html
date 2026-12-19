@@ -66,7 +66,7 @@
   </section>
   <section class="block" id="proofs">
     <small>02 / AnTT</small><h2>What has been checked?</h2>
-    <p>Model proofs describe coordinates and values. The complete file pipeline has test coverage. <a href="docs/VERIFICATION.html">Read the proof scope ↗</a></p>
+    <p>Model proofs describe coordinates and values. The native Bazel build passed Rattle’s safety check. File and filter results have test coverage. <a href="docs/VERIFICATION.html">Read the proof scope ↗</a></p>
     <table><thead><tr><th>Property</th><th>Scope</th><th>Status</th></tr></thead>
     <tbody>
       <tr><td>Size, offset &amp; channel bounds</td><td>Rattle kernels</td><td>Machine-checked</td></tr>
@@ -74,6 +74,7 @@
       <tr><td>Double flip, double invert, four turns</td><td>AnTT model</td><td>Machine-checked</td></tr>
       <tr><td>Scramble and restore</td><td>AnTT model</td><td>Machine-checked</td></tr>
       <tr><td>Library theorems and MIR typing</td><td>Against dependency contracts</td><td>Machine-checked</td></tr>
+      <tr><td>CLI safety verdict</td><td><a href="https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564">Native Bazel build ↗</a></td><td>Machine-checked</td></tr>
       <tr><td>RGBA recovery through 4K</td><td>Executable</td><td>Tested</td></tr>
     </tbody></table>
   </section>

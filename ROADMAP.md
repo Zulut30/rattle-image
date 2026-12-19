@@ -1,9 +1,9 @@
 # Roadmap
 
-## 0.1 release gate
+## After the 0.1 source preview
 
-- Complete the full native dependency and executable verdict, repeat tests on x86-64-v3, audit license bundles and review a clean source rebuild.
-- Validate a second machine and a fresh Pages artifact. Publish only after maintainer review.
+- Repeat the successful native verification with an independently bootstrapped compiler, audit license bundles and review a clean source rebuild.
+- Validate a second native host before distributing executables.
 
 ## 0.2 priorities
 

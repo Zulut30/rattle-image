@@ -5,7 +5,13 @@ A theorem has a boundary. This repository distinguishes four kinds of evidence.
 1. AnTT checked the [mathematical model](../model/src/Lib.antt) from source with no cache, no additional axioms and no holes. Its 18 declarations include definitions. The image is a function from two natural numbers to a pixel label. Equality is pointwise on the stated domain.
 2. The Rattle compiler checked the [total functions](../kernels/src/lib.rt) with its AnTT engine via the **theorem** and **typing** steps. These checks cover the kernel crate in isolation, relative to the upstream logic and core contracts. The [proof module](../kernels/proofs/Lib.antt) selects the standard automatic tactic. They do not establish a linked executable verdict.
 3. Bazel also checked the theorem and MIR typing actions for all three project libraries against dependency contracts. These checks cover stated obligations. Runtime bounds checks can still abort. Most high-level methods have no functional specification, so their pixel results below are classified by tests.
-4. Development binaries have behavioral tests only. A complete Bazel verdict for the dependency graph and CLI remains pending. Even a successful safety verdict would leave functional correctness open wherever the contract does not state it.
+4. The [native Linux job](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) completed the upstream dependency proofs and the executable verdict for `//cli:rimg`. The scope is Rattle's safety theorem under its stated assumptions. The program can still abort, and file or filter semantics require their own specifications. A development build made with `--unproved` has no such verdict.
+
+## Reproduction record
+
+[Run 50530592454](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) checked revision [fa2f512](https://github.com/Zulut30/rattle-image/commit/fa2f512) on Ubuntu 24.04 x86-64 with Bazel 9.3.1. The Rattle, AnTT, build targets and test sources match the v0.1.0 snapshot. The job compared two pinned compiler builds byte for byte and checked archive and executable hashes. This does not establish compiler provenance. It rebuilt the required proofs with prechecked results disabled. The AVX-512-specific zlib paths fell back to their Rattle bodies. The [model job](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990830) built AnTT from the locked source workspace.
+
+The API example and both harnesses ran against the development build and again against the checked Bazel executables. Each CLI run passed 283 integration calls and 49 vector calls. Benchmarks use the development executable. The separate source-bootstrap release workflow has no result for this preview.
 
 | Function | Property | Status | Proof File | Verification Command |
 |---|---|---|---|---|
@@ -61,13 +67,14 @@ A theorem has a boundary. This repository distinguishes four kinds of evidence.
 | codecs::png::encode | Independent decoding with Pillow | Tested | [tests](../tests/check.py) | python3 tests/check.py |
 | codecs::qoi::decode | Round trip and invalid runs | Tested | [tests](../tests/check.py) | python3 tests/check.py |
 | codecs::qoi::encode | Independent decoding with Pillow | Tested | [tests](../tests/check.py) | python3 tests/check.py |
-| rimg | All accesses and end-to-end file semantics | Pending | [CLI](../cli/src/main.rt) | bazel build //cli:rimg |
+| rimg (native Bazel build) | Executable safety under Rattle assumptions | Machine-checked | [verdict log](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) | bazel build //cli:rimg |
+| rimg | End-to-end functional file semantics | Pending | [CLI](../cli/src/main.rt) | Requires a new specification |
 
 ## Reproduce
 
 Use the [build instructions](BUILD.md). The libraries target selects the upstream ProofInfo.theorem output for each local library. Its three .typing artifacts depend on the transitive layout and contract inputs. Only the full gate requires every upstream theorem and the executable verdict. Do not treat a .dev trial, an object build or a successful CLI invocation as a proof.
 
-Before running the example command, build the compiler as described in the build guide. The kernel script builds the upstream logic and dependency contracts via the Bazel development target. It runs the non-trial theorem and typing steps with fresh outputs. The logic paths are taken from the pinned Bazel actions. RATTLE_BAZEL_BIN may name an existing Bazel bin directory with the corresponding artifacts. RATTLE_ROOT points at the upstream language folder. The direct run here used that path override on Linux under QEMU and independently built core contracts. The complete kernel dependency check is `bazel build //kernels`. The table's CLI command is a prerequisite for the safety verdict. Functional file semantics still require a new specification.
+Before running the example command, build the compiler as described in the build guide. The kernel script builds the upstream logic and dependency contracts via the Bazel development target. It runs the non-trial theorem and typing steps with fresh outputs. The logic paths are taken from the pinned Bazel actions. RATTLE_BAZEL_BIN may name an existing Bazel bin directory with the corresponding artifacts. RATTLE_ROOT points at the upstream language folder. The direct run here used that path override on Linux under QEMU and independently built core contracts. The complete kernel dependency check is `bazel build //kernels`. The CLI command runs the upstream executable verdict. Functional file semantics still require a new specification.
 
 Use `python3 scripts/check-kernels.py --negative` to replace the complement body with the identity in a temporary copy and require rejection. For tests on a development executable, set `RIMG=dist/rimg`.
 

@@ -10,6 +10,7 @@
 </p>
 <p align="center">
   <a href="https://github.com/Zulut30/rattle-image/actions/workflows/checks.yml"><img alt="Documentation and demo" src="https://github.com/Zulut30/rattle-image/actions/workflows/checks.yml/badge.svg"></a>
+  <a href="https://github.com/Zulut30/rattle-image/actions/runs/50530592454"><img alt="Linux x86-64 experiment" src="https://github.com/Zulut30/rattle-image/actions/workflows/linux.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-ff7955"></a>
   <a href="docs/BUILD.md"><img alt="Linux x86-64" src="https://img.shields.io/badge/Linux-x86--64_v3-34353d"></a>
   <a href="docs/VERIFICATION.md"><img alt="AnTT scope" src="https://img.shields.io/badge/AnTT-model_%2B_kernels-65549b"></a>
@@ -30,7 +31,7 @@ rimg verify assets/gallery/summit.png b.png
 
 Rattle Image is an image processing library and command-line tool written in Rattle. Follow one pixel through two cyclic shifts, look at the inverse in [AnTT](model/src/Lib.antt), then compare a whole image with [the same CLI](cli/src/main.rt). Or combine resize, color adjustments and filters in one command.
 
-Independent, experimental work on Anthropic's [research-preview Rattle language](https://github.com/anthropics/rattle). Version 0.1.0 is an experimental source preview. The development executable has tests and no full-program proof verdict. Use trusted files.
+Independent, experimental work on Anthropic's [research-preview Rattle language](https://github.com/anthropics/rattle). Version 0.1.0 is an experimental source preview. The [native Bazel build](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) passed Rattle’s executable safety check. The quick development build skips proofs. Use trusted files.
 
 ## Features
 
@@ -95,9 +96,9 @@ Try a before and after slider for [Sobel edges](https://zulut30.github.io/rattle
 
 ## Formal verification
 
-AnTT checked a pointwise proof that the two maps cancel for arbitrary in-bounds coordinates and pixel labels. Rattle checked six total scalar kernels against core contracts. Bazel checked the three libraries against dependency contracts. The pixel results of the raster loop, decoders and CLI rely on tests. [Function-level evidence and limits](docs/VERIFICATION.md)
+AnTT checked a pointwise proof that the two maps cancel for arbitrary in-bounds coordinates and pixel labels. Rattle checked six total scalar kernels against core contracts. Bazel checked the three libraries against dependency contracts. The full native Bazel run also checked the dependency graph and the linked CLI verdict. The exact pixel results of the raster loop, decoders and CLI rely on tests. The compiler came from two matching hash-pinned builds, with an independent source bootstrap still pending. [Function-level evidence and limits](docs/VERIFICATION.md)
 
-The development CLI passed 332 invocations covering exact reference pixels, malformed inputs and recovery through 4K. [Run the tests and library checks](docs/BUILD.md#tests-and-checks)
+Both the development CLI and the checked Bazel executable passed the same 332 invocations covering exact reference pixels, malformed inputs and recovery through 4K. [Run the tests and library checks](docs/BUILD.md#tests-and-checks)
 
 ## Benchmarks
 
