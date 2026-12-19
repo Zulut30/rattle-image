@@ -1,0 +1,113 @@
+use crate::{Color, Error, Image};
+use crate::color::clip;
+
+// Transparent pixels have no visible RGB. Compare partially opaque colors
+// channel by channel, including alpha, against one fixed reference.
+fn matches_bg(p: Color, bg: Color, tolerance: usize) -> bool {
+    if p[3] == 0 || bg[3] == 0 { return p[3] == bg[3]; }
+    for k in 0..4 {
+        if (p[k] as i32-bg[k] as i32).abs() as usize > tolerance { return false; }
+    }
+    true
+}
+
+fn enqueue(candidate: &mut [u8], pending: &mut Vec<u32>, i: usize) {
+    if candidate[i] != 0 {
+        candidate[i] = 0;
+        pending.push(i as u32);
+    }
+}
+
+impl Image {
+    /// Remove fixed margins in left, top, right, bottom order.
+    pub fn shave(&self, l: usize, t: usize, r: usize, b: usize) -> Result<Image, Error> {
+        if l >= self.w || t >= self.h || r >= self.w-l || b >= self.h-t {
+            return Err("margins must leave at least one pixel");
+        }
+        self.crop(l,t,self.w-l-r,self.h-t-b)
+    }
+
+    // Select the corner with the most matches. Break ties in reading order.
+    fn background(&self, tolerance: usize) -> Result<Color, Error> {
+        if tolerance > 255 { return Err("background tolerance: 0..255"); }
+        let corners = [self.at(0),self.at(self.w-1),
+                       self.at((self.h-1)*self.w),self.at(self.h*self.w-1)];
+        let mut best = corners[0];
+        let mut score = 0;
+        for i in 0..4 {
+            let mut count = 0;
+            for j in 0..4 {
+                if matches_bg(corners[j],corners[i],tolerance) { count += 1; }
+            }
+            if count > score { best = corners[i]; score = count; }
+        }
+        Ok(best)
+    }
+
+    /// Crop to the bounding box of the foreground. Keep a blank image intact.
+    pub fn trim(&self, tolerance: usize) -> Result<Image, Error> {
+        let bg = self.background(tolerance)?;
+        let (mut l,mut t,mut r,mut b) = (self.w,self.h,0,0);
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let p = self.at(y*self.w+x);
+                if p[3] > 0 && !matches_bg(p,bg,tolerance) {
+                    l = l.min(x);
+                    t = t.min(y);
+                    r = r.max(x+1);
+                    b = b.max(y+1);
+                }
+            }
+        }
+        if r == 0 { return Ok(self.clone()); }
+        self.crop(l,t,r-l,b-t)
+    }
+
+    /// Clear only the four-connected background reachable from the perimeter.
+    pub fn cutout(&self, tolerance: usize) -> Result<Image, Error> {
+        let bg = self.background(tolerance)?;
+        let n = self.w*self.h;
+        let mut out = Image::new(self.w,self.h,4)?;
+        let mut pending = Vec::new();
+        // Mark candidates separately so an already transparent border is traversable.
+        let mut candidate = vec![0u8;n];
+        for i in 0..n {
+            let p = self.at(i);
+            if p[3] == 0 || matches_bg(p,bg,tolerance) {
+                if i < self.w || i >= n-self.w || i%self.w == 0 || i%self.w == self.w-1 {
+                    pending.push(i as u32);
+                    continue;
+                }
+                candidate[i] = 1;
+            }
+            out.put(i,p);
+        }
+        while let Some(index) = pending.pop() {
+            let i = index as usize;
+            out.put(i,[0;4]);
+            if i >= self.w { enqueue(&mut candidate,&mut pending,i-self.w); }
+            if i < n-self.w { enqueue(&mut candidate,&mut pending,i+self.w); }
+            if i%self.w > 0 { enqueue(&mut candidate,&mut pending,i-1); }
+            if i%self.w < self.w-1 { enqueue(&mut candidate,&mut pending,i+1); }
+        }
+        Ok(out)
+    }
+
+    /// Radius-one unsharp mask. Preserve alpha and hidden colors verbatim.
+    pub fn detail(&mut self, amount: usize) -> Result<(), Error> {
+        if amount > 200 { return Err("detail strength: 0..200 percent"); }
+        if amount == 0 { return Ok(()); }
+        let soft = self.blur(1)?;
+        for i in 0..self.w*self.h {
+            let mut p = self.at(i);
+            if p[3] == 0 { continue; }
+            let q = soft.at(i);
+            for k in 0..3 {
+                let delta = (p[k] as i32-q[k] as i32)*amount as i32;
+                p[k] = clip(p[k] as i32+delta/100);
+            }
+            self.put(i,p);
+        }
+        Ok(())
+    }
+}

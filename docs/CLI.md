@@ -1,6 +1,6 @@
 # rimg command reference
 
-Run `rimg INPUT OUTPUT [operations...]` with regular files and UTF-8 paths. Use distinct files, including hard links and symlinks. Extensions are lowercase. Operations consume the preceding result in argument order. The CLI validates and encodes before opening the destination. It replaces existing output and a failed write can leave a partial file.
+Run `rimg INPUT OUTPUT [operations...]` with regular files and UTF-8 paths. Use distinct files, including hard links and symlinks. Extensions are lowercase. Operations consume the preceding result in argument order. The CLI validates and encodes before opening the destination. Single-file mode replaces existing output and a failed write can leave a partial file.
 
 ```sh
 rimg info assets/gallery/summit.png
@@ -22,6 +22,12 @@ rimg --help
 | `--resize WxH`, `--nearest WxH` | Exact bilinear or nearest size. |
 | `--fit WxH`, `--thumbnail WxH` | Preserve aspect ratio inside a box. Only fit enlarges. |
 | `--crop X,Y,W,H`, `--pad N` | Strict top-left crop or equal border on all sides. Padding is black, transparent for RGBA. |
+| `--shave N`, `--shave L,T,R,B` | Remove equal or individual margins in pixels. At least one pixel must remain. |
+| `--trim T` | Remove solid or transparent margins. Tolerance 0…255. A blank image keeps its original size. |
+| `--cutout T` | Clear the border-connected background to transparency in RGBA. Tolerance 0…255. Save as PNG or QOI to retain alpha. |
+| `--detail P` | Radius-one unsharp mask at 0…200 percent. Zero preserves every byte. |
+| `--upscale N` | Bicubic zoom by 2, 3 or 4, also written 2x, 3x or 4x. Handles alpha. |
+| `--upscale-pixel N` | Repeat pixels exactly by the same factors for sprites and pixel art. |
 | `--rotate 90\|180\|270`, `--flip h\|v` | Clockwise turns, left-right or top-bottom reflection. |
 | `--channels 1\|3\|4` | Change storage. RGB drops alpha without blending. |
 | `--grayscale`, `--invert`, `--sepia` | Change color while retaining alpha. Grayscale keeps RGB storage, use --channels 1 for packed gray. |
@@ -35,6 +41,31 @@ rimg --help
 | `--timings` | Print ns followed by read, decode, operations, encode and write times. |
 
 Exit 0 means success. Exit 1 means unequal pixels of matching layout. Exit 2 covers incompatible layouts, input, arguments and I/O errors. An OS failure or runtime abort can terminate the process separately. Verification counts pixels differing in any channel, including RGB under zero alpha. It does not compare metadata.
+
+## Batch processing
+
+The folder command and cleanup filters require 0.2.0-dev. Place the optional format directly after the two directories. The remaining operations use the same order as a single-file command.
+
+```sh
+# Remove a flat backdrop, crop to the subject, add breathing room and enlarge.
+rimg batch input products --format png --cutout 12 --trim 0 --pad 6 --upscale 3 --detail 40
+
+# Remove 8 pixels left and right, 12 top and bottom. Fit without enlargement.
+rimg batch scans clean --shave 8,12,8,12 --thumbnail 1200x1200
+
+# Extract a rectangular detail at (40, 20) and enlarge it with crisp pixels.
+rimg batch sprites enlarged --format png --crop 40,20,48,48 --upscale-pixel 4
+
+# Extract a monochrome outline. Blur suppresses some noise first.
+rimg batch drawings contours --format pgm --blur 1 --sobel --threshold 120
+```
+
+- Use distinct input and output directories. The output directory is created as needed. The CLI collects immediate regular files with UTF-8 names and lowercase .png, .qoi, .ppm or .pgm extensions. It skips subdirectories, symlinks, raw files and other extensions. Use trusted directories that stay unchanged while the job runs.
+- Filenames stay the same unless `--format png|qoi|pgm|ppm` replaces the last extension. Batch mode refuses to overwrite files or follow output file symlinks. If two inputs map to one exact name, both fail. Successful outputs remain available after a partial failure. Choose a new destination for a repeat run.
+- Each file is decoded, transformed and encoded before moving on. A bad file prints an error and the next file runs. The summary counts processed, skipped and failed entries. Exit 2 covers failed files, empty input and directory errors. Raw dimensions and timings are single-file options.
+- For a flat background, start with `--cutout 0` for an exact color or try 8–16 for slight variation. The reference is the corner with the most matching corners. Ties use reading order. Each RGBA channel must be within tolerance. Transparent pixels ignore hidden color. Only four-connected matches reachable from the border are cleared. The filter keeps isolated interior highlights and can erase touching foreground colors. It does no semantic segmentation or hair matting.
+- `--trim` finds the smallest rectangle containing visible foreground pixels. Use it before padding. For complex backgrounds or subjects that fill the corners, use `--shave` for fixed margins or `--crop` for a known region. A uniform input stays unchanged with trim alone and becomes transparent with cutout.
+- Bicubic interpolation estimates new samples from neighboring pixels. It cannot recover missing detail. Try a modest `--detail 30` after scaling. The pixel limit applies to each intermediate image. A 1920×1080 frame fits at 2×, while 3× would exceed 16,777,216 pixels.
 
 ## Codec policy
 

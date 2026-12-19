@@ -5,13 +5,19 @@ A theorem has a boundary. This repository distinguishes four kinds of evidence.
 1. AnTT checked the [mathematical model](../model/src/Lib.antt) from source with no cache, no additional axioms and no holes. Its 18 declarations include definitions. The image is a function from two natural numbers to a pixel label. Equality is pointwise on the stated domain.
 2. The Rattle compiler checked the [total functions](../kernels/src/lib.rt) with its AnTT engine via the **theorem** and **typing** steps. These checks cover the kernel crate in isolation, relative to the upstream logic and core contracts. The [proof module](../kernels/proofs/Lib.antt) selects the standard automatic tactic. They do not establish a linked executable verdict.
 3. Bazel also checked the theorem and MIR typing actions for all three project libraries against dependency contracts. These checks cover stated obligations. Runtime bounds checks can still abort. Most high-level methods have no functional specification, so their pixel results below are classified by tests.
-4. The [native Linux job](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) completed the upstream dependency proofs and the executable verdict for `//cli:rimg`. The scope is Rattle's safety theorem under its stated assumptions. The program can still abort, and file or filter semantics require their own specifications. A development build made with `--unproved` has no such verdict.
+4. For **v0.1.0**, the [native Linux job](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) completed the upstream dependency proofs and the executable verdict for `//cli:rimg`. The scope is Rattle's safety theorem under its stated assumptions. The program can still abort, and file or filter semantics require their own specifications. A development build made with `--unproved` has no such verdict.
 
-## Reproduction record
+## 0.2.0-dev
+
+The development executable passed 410 local CLI calls under QEMU, including 78 new [workflow checks](../tests/workflows.py). The updated API example passed. The library checks and the CLI sources compiled as a library passed their own theorem and MIR typing actions against dependency contracts. The independent AnTT model and the kernel negative control also passed. The full dependency and executable verdict for this revision is pending. No functional theorem covers segmentation or interpolation.
+
+## v0.1.0 reproduction record
 
 [Run 50530592454](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) checked revision [fa2f512](https://github.com/Zulut30/rattle-image/commit/fa2f512) on Ubuntu 24.04 x86-64 with Bazel 9.3.1. The Rattle, AnTT, build targets and test sources match the v0.1.0 snapshot. The job compared two pinned compiler builds byte for byte and checked archive and executable hashes. This does not establish compiler provenance. It rebuilt the required proofs with prechecked results disabled. The AVX-512-specific zlib paths fell back to their Rattle bodies. The [model job](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990830) built AnTT from the locked source workspace.
 
 The API example and both harnesses ran against the development build and again against the checked Bazel executables. Each CLI run passed 283 integration calls and 49 vector calls. Benchmarks use the development executable. The separate source-bootstrap release workflow has no result for this preview.
+
+## Evidence by function
 
 | Function | Property | Status | Proof File | Verification Command |
 |---|---|---|---|---|
@@ -54,6 +60,11 @@ The API example and both harnesses ran against the development build and again a
 | Image::resize | Nearest against Pillow and bilinear alpha vector | Tested | [tests](../tests/check.py) | python3 tests/check.py |
 | Image::fit | Exact pixels when enlarging inside a square | Tested | [vectors](../tests/vectors.py) | python3 tests/vectors.py |
 | Image::crop | Nonzero origin and exact rows | Tested | [vectors](../tests/vectors.py) | python3 tests/vectors.py |
+| Image::shave, Image::trim | Bounds, tolerance, hidden RGB and blank images | Tested | [workflows](../tests/workflows.py) | python3 tests/workflows.py |
+| Image::cutout | Border connectivity and enclosed colors | Tested | [workflows](../tests/workflows.py) | python3 tests/workflows.py |
+| Image::detail | Alpha, zero strength and gray reference | Tested | [workflows](../tests/workflows.py) | python3 tests/workflows.py |
+| Image::upscale | Exact rational 2D convolution, gray, RGB and RGBA | Tested | [workflows](../tests/workflows.py) | python3 tests/workflows.py |
+| Image::upscale_pixel | Nearest against Pillow and size limits | Tested | [workflows](../tests/workflows.py) | python3 tests/workflows.py |
 | Image::pad | One-pixel border and placement | Tested | [vectors](../tests/vectors.py) | python3 tests/vectors.py |
 | Image::blur | Clipped windows and alpha | Tested | [tests](../tests/check.py) | python3 tests/check.py |
 | Image::pixelate | Partial blocks and alpha weighting | Tested | [vectors](../tests/vectors.py) | python3 tests/vectors.py |
@@ -67,7 +78,9 @@ The API example and both harnesses ran against the development build and again a
 | codecs::png::encode | Independent decoding with Pillow | Tested | [tests](../tests/check.py) | python3 tests/check.py |
 | codecs::qoi::decode | Round trip and invalid runs | Tested | [tests](../tests/check.py) | python3 tests/check.py |
 | codecs::qoi::encode | Independent decoding with Pillow | Tested | [tests](../tests/check.py) | python3 tests/check.py |
-| rimg (native Bazel build) | Executable safety under Rattle assumptions | Machine-checked | [verdict log](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) | bazel build //cli:rimg |
+| rimg batch | File selection, collisions, symlinks and failures | Tested | [workflows](../tests/workflows.py) | python3 tests/workflows.py |
+| CLI sources as a library | Theorem and MIR typing under dependency contracts | Machine-checked | [rule](../checks/library.bzl) | bazel build //checks:cli |
+| rimg (v0.1.0 native Bazel build) | Executable safety under Rattle assumptions | Machine-checked | [verdict log](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) | bazel build //cli:rimg |
 | rimg | End-to-end functional file semantics | Pending | [CLI](../cli/src/main.rt) | Requires a new specification |
 
 ## Reproduce

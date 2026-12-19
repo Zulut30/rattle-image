@@ -5,3 +5,11 @@ library_theorems(
     libraries = ["//kernels", "//:raster", "//codecs"],
     tags = ["manual"],
 )
+
+# Check the same CLI sources as a library against dependency contracts.
+# Only the complete //cli:rimg build provides the linked program verdict.
+library_theorems(
+    name = "cli",
+    libraries = ["//cli:cli_check"],
+    tags = ["manual"],
+)

@@ -21,6 +21,22 @@ The .rt modules use the compiler's checked-operator dialect. [Kernels](../kernel
 - `Color` is [R,G,B,A]. `get(x,y)` returns an optional Pixel with position and color. `set(pixel)` returns a result. Gray is expanded equally to RGB. Missing alpha is 255. `difference` compares identical layouts.
 - `tone`, `flip(horizontal)`, `pixelate` and `convert` mutate. `resize`, `fit(w,h,enlarge)`, `rotate`, `crop`, `pad(n,color)`, `blur`, `edges(sharpen)`, `rgb_shift`, `ascii` and `permute(reverse)` return a fresh image. Errors are static strings. Stages only allocate when needed for layout, spatial access or an independent result.
 
+## Cleanup and enlargement
+
+```rattle
+fn catalog(input: &Image) -> Result<Image, raster::Error> {
+    let object = input.cutout(12)?.trim(0)?.pad(6,[0;4])?;
+    let mut large = object.upscale(3)?;
+    large.detail(40)?;
+    Ok(large)
+}
+```
+
+- [Cleanup](../src/cleanup.rt) includes `shave(left,top,right,bottom)`, `trim(tolerance)` and `cutout(tolerance)`. All return fresh images. Cutout produces RGBA and uses a byte mask plus a stack of 32-bit indices. Each candidate enters the stack at most once. Trim uses the bounds of all visible pixels that differ from the selected corner. Transparent pixels count as background for both. See the [CLI guide](CLI.md) for the tolerance rules.
+- `detail(amount)` mutates visible RGB channels. Let S be the radius-one alpha-weighted box blur. The result is clamp(C + trunc((C−S) × amount / 100)). Alpha and fully transparent pixels stay unchanged.
+- [Upscaling](../src/upscale.rt) returns a new image with the original channel count. `upscale_pixel(factor)` uses nearest neighbors. `upscale(factor)` uses a separable Catmull–Rom cubic with four replicated-edge samples on each axis. Both require a factor from 2 through 4 and validate the destination before allocating it.
+- Sample center i maps to (i+½)/factor−½. With d = 2 × factor, integer weights on each axis sum to 2d³. Accumulate alpha and color times alpha in signed 64-bit integers, caching four horizontally filtered rows. Normalize color by the unrounded weighted alpha and alpha by the squared axis weight sum. Round to nearest with ties up and clamp to bytes. Return transparent black when the final alpha rounds to zero. Negative lobes can create slight halos near strong contrast.
+
 ## Sample math
 
 Work on encoded byte values. Clamp final color values to [0,255]. Integer division truncates toward zero unless rounding is specified. Round nonnegative ratios to nearest, ties up, by adding half the denominator before division. Alpha stays unchanged except where described. Intensity Y is round((299R+587G+114B)/1000).

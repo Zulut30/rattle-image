@@ -1,16 +1,18 @@
 """Build a source-only GitHub preview from HEAD and an isolated Pages build."""
 import hashlib
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
-dist = root/'dist'
-dist.mkdir(exist_ok=True)
-source = dist/'rattle-image-0.1.0-source.zip'
-pages = dist/'rattle-image-0.1.0-pages.zip'
+version = re.search(r'version = "([a-zA-Z0-9.-]+)"', (root/'MODULE.bazel').read_text())[1]
+dist = root/'dist'/version
+dist.mkdir(parents=True,exist_ok=True)
+source = dist/f'rattle-image-{version}-source.zip'
+pages = dist/f'rattle-image-{version}-pages.zip'
 
 
 def git(*args):

@@ -1,5 +1,6 @@
 """Bundle an existing Linux binary and the pinned dependency notices for local review."""
 import hashlib
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -13,7 +14,8 @@ kind = 'dev' if sys.argv[1] == 'dist/rimg' else 'candidate'
 assert sys.argv[1] in ('dist/rimg','bazel-bin/cli/rimg')
 head = exe.read_bytes()[:20]
 assert head[:6] == b'\x7fELF\x02\x01' and head[18:20] == b'\x3e\x00'
-base = f'rimg-0.1.0-{kind}-linux-x86_64'
+version = re.search(r'version = "([a-zA-Z0-9.-]+)"', (root/'MODULE.bazel').read_text())[1]
+base = f'rimg-{version.removesuffix("-dev")}-{kind}-linux-x86_64'
 dest = root/'dist'
 dest.mkdir(exist_ok=True)
 archive = dest/(base+'.tar.gz')

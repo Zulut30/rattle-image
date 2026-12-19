@@ -73,21 +73,50 @@ el('share').onclick = async () => {
     }
     setTimeout(() => { el('share').textContent = 'Copy link'; },1800);
 };
-el('copy').onclick = async () => {
-    try {
-        await navigator.clipboard.writeText(el('command').textContent!);
-        el('copy').textContent = 'Copied';
-    } catch {
-        const range = document.createRange();
-        range.selectNodeContents(el('command'));
-        window.getSelection()?.removeAllRanges();
-        window.getSelection()?.addRange(range);
-        el('copy').textContent = 'Selected';
-    }
-    setTimeout(() => { el('copy').textContent = 'Copy'; },1800);
+function copyCommand(buttonId: string, codeId: string) {
+    const button = el(buttonId);
+    const code = el(codeId);
+    button.onclick = async () => {
+        try {
+            await navigator.clipboard.writeText(code.textContent!);
+            button.textContent = 'Copied';
+        } catch {
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            window.getSelection()?.removeAllRanges();
+            window.getSelection()?.addRange(range);
+            button.textContent = 'Selected';
+        }
+        setTimeout(() => { button.textContent = 'Copy'; },1800);
+    };
+}
+copyCommand('copy','command');
+copyCommand('batch-copy','batch-command');
+
+declare const recipes: Record<string, {flags: string, width: number, height: number}>;
+const descriptions: Record<string, string> = {
+    catalog: 'Remove the flat outer background, trim empty space and add six pixels of padding. Bicubic scaling smooths curves and a light sharpening pass brings out detail.',
+    sprite: 'Clear the outside background and trim the margins. Each original pixel becomes a 4 × 4 block of identical color. The cream reflections inside the lens stay intact.',
+    edges: 'Cut 16 pixels from each side and eight from the top and bottom. A Sobel filter followed by a threshold turns strong edges into white outlines.',
 };
+const choices = document.querySelectorAll<HTMLButtonElement>('[data-recipe]');
+function recipe(key: string) {
+    const {width,height,flags} = recipes[key];
+    const result = image('result');
+    result.src = 'gallery/batch/' + key + '.png';
+    result.alt = key === 'edges' ? 'Camera outlines on black' : 'Camera with the background removed';
+    result.style.imageRendering = key === 'catalog' ? 'auto' : 'pixelated';
+    el('result-size').textContent = 'Result · ' + width + ' × ' + height;
+    el<HTMLAnchorElement>('batch-download').href = result.src;
+    el('recipe-note').textContent = descriptions[key];
+    el('batch-command').textContent = 'rimg batch assets/gallery/batch/input output/' + key + ' --format png ' + flags;
+    for (const button of choices) button.setAttribute('aria-pressed',String(button.dataset.recipe === key));
+}
+for (const button of choices) button.onclick = () => recipe(button.dataset.recipe!);
+recipe('catalog');
+
 const sizeChoice = el<HTMLSelectElement>('size');
-el('context').textContent = timings.cpu + '. ' + timings.engine + '. One processing thread.';
+el('context').textContent = 'v0.1.0 · ' + timings.cpu + '. ' + timings.engine + '. One processing thread.';
 for (const shape of new Set(timings.measurements.map(m => m.shape))) {
     sizeChoice.add(new Option(shape.replace('x',' × '),shape));
 }

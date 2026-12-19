@@ -5,24 +5,38 @@ use raster::{Image, Error, Sampling, Tone};
 use std::io::Read;
 use std::time::Instant;
 
+mod batch;
+
 fn help() {
-    println!("rimg 0.1.0  |  Rattle Image
+    println!("rimg 0.2.0-dev  |  Rattle Image
 rimg INPUT OUTPUT [operations...] [--timings]
+rimg batch INPUT_DIR OUTPUT_DIR [--format png|qoi|pgm|ppm] [operations...]
 rimg info INPUT
 rimg verify ORIGINAL RESTORED
 
 Files: .pgm .ppm .png .qoi .raw .rgb .rgba (lowercase)
 For raw input append --raw WxHxC immediately after the paths.
+Batch skips subdirectories, symlinks and raw files. Existing outputs are protected.
 Operations run left to right. Output extension selects the encoder.
   --resize WxH     --nearest WxH   --fit WxH       --thumbnail WxH
   --crop X,Y,W,H   --pad N         --rotate DEG    --flip h|v
+  --shave N|L,T,R,B    --trim 0..255    --cutout 0..255    --detail 0..200
+  --upscale 2|3|4      --upscale-pixel 2|3|4
   --grayscale      --invert        --sepia         --brightness -255..255
   --contrast 0..400  --saturation 0..400  --threshold 0..255
   --opacity 0..100   --posterize 2..256   --channels 1|3|4
   --effect gameboy|dither|duotone|ascii
   --pixelate N     --blur R        --sharpen       --sobel
   --shift N        --scramble      --restore
-  --help             --version");
+  --help             --version
+
+--shave removes fixed margins. --trim crops flat or transparent borders.
+--cutout clears the edge-connected background, keeping enclosed details.
+Start with tolerance 0 for exact backgrounds or 12 for slight variations.
+--upscale uses bicubic interpolation. --upscale-pixel keeps exact pixels.
+Each step allows 16384 pixels per side and 16777216 pixels in total.
+
+Example: rimg batch input output --format png --cutout 12 --trim 0 --upscale 2");
 }
 
 fn number(s: &str) -> Result<usize, Error> { s.parse::<usize>().map_err(|_| "expected unsigned integer") }
@@ -81,6 +95,13 @@ fn effect(im: &mut Image, arg: &str) -> Result<(), Error> {
     im.tone(tone)
 }
 
+fn quad(s: &str) -> Result<(usize,usize,usize,usize), Error> {
+    let (l,s) = s.split_once(',').ok_or("expected four comma-separated integers")?;
+    let (t,s) = s.split_once(',').ok_or("expected four comma-separated integers")?;
+    let (r,b) = s.split_once(',').ok_or("expected four comma-separated integers")?;
+    Ok((number(l)?,number(t)?,number(r)?,number(b)?))
+}
+
 fn apply(im: &mut Image, op: &str, arg: &str) -> Result<(), Error> {
     match op {
         "--resize" | "--nearest" | "--fit" | "--thumbnail" => {
@@ -92,10 +113,20 @@ fn apply(im: &mut Image, op: &str, arg: &str) -> Result<(), Error> {
             };
         }
         "--crop" => {
-            let (x,s) = arg.split_once(',').ok_or("expected X,Y,W,H")?;
-            let (y,s) = s.split_once(',').ok_or("expected X,Y,W,H")?;
-            let (w,h) = s.split_once(',').ok_or("expected X,Y,W,H")?;
-            *im = im.crop(number(x)?,number(y)?,number(w)?,number(h)?)?;
+            let (x,y,w,h) = quad(arg)?;
+            *im = im.crop(x,y,w,h)?;
+        }
+        "--shave" => {
+            let (l,t,r,b) = if arg.contains(',') { quad(arg)? }
+                            else { let n = number(arg)?; (n,n,n,n) };
+            *im = im.shave(l,t,r,b)?;
+        }
+        "--trim" => *im = im.trim(number(arg)?)?,
+        "--cutout" => *im = im.cutout(number(arg)?)?,
+        "--detail" => im.detail(number(arg)?)?,
+        "--upscale" | "--upscale-pixel" => {
+            let n = number(arg.strip_suffix('x').unwrap_or(arg))?;
+            *im = if op == "--upscale" { im.upscale(n)? } else { im.upscale_pixel(n)? };
         }
         "--pixelate" => im.pixelate(number(arg)?)?,
         "--blur" => *im = im.blur(number(arg)?)?,
@@ -123,11 +154,43 @@ fn apply(im: &mut Image, op: &str, arg: &str) -> Result<(), Error> {
     Ok(())
 }
 
+fn transform(im: &mut Image, args: &[String], output: &str, batch: bool) -> Result<bool, Error> {
+    let mut timings = false;
+    let mut cutout = false;
+    let mut i = 0;
+    while i < args.len() {
+        let op = args[i].as_str();
+        i += 1;
+        if op == "--timings" {
+            if batch { return Err("--timings requires single-file mode"); }
+            timings = true;
+            continue;
+        }
+        if op == "--cutout" { cutout = true; }
+        let mut arg = "";
+        match op {
+            "--invert" | "--sepia" | "--grayscale" | "--sobel" | "--sharpen" | "--scramble" | "--restore" => {}
+            _ => {
+                if i == args.len() { return Err("unknown option or missing value"); }
+                arg = args[i].as_str();
+                i += 1;
+            }
+        }
+        apply(im,op,arg)?;
+    }
+    if cutout && im.channels() == 4 &&
+       (output.ends_with(".ppm") || output.ends_with(".pgm") || output.ends_with(".rgb")) {
+        return Err("cutout needs alpha output, use PNG or QOI");
+    }
+    Ok(timings)
+}
+
 fn execute(args: &[String]) -> Result<i32, Error> {
     if args.len() < 2 { return Err("missing command, try --help"); }
     let cmd = args[1].as_str();
     if args.len() == 2 && cmd == "--help" { help(); return Ok(0); }
-    if args.len() == 2 && cmd == "--version" { println!("rimg 0.1.0"); return Ok(0); }
+    if args.len() == 2 && cmd == "--version" { println!("rimg 0.2.0-dev"); return Ok(0); }
+    if cmd == "batch" { return batch::run(args); }
     let info = cmd == "info";
     let verify = cmd == "verify";
     let mut i = if verify { 4 } else { 3 };
@@ -159,23 +222,8 @@ fn execute(args: &[String]) -> Result<i32, Error> {
     }
     let output = args[2].as_str();
     if output.starts_with("--") || input == output { return Err("use a distinct output path"); }
-    let mut timings = false;
     let start = Instant::now();
-    while i < args.len() {
-        let op = args[i].as_str();
-        i += 1;
-        if op == "--timings" { timings = true; continue; }
-        let mut arg = "";
-        match op {
-            "--invert" | "--sepia" | "--grayscale" | "--sobel" | "--sharpen" | "--scramble" | "--restore" => {}
-            _ => {
-                if i == args.len() { return Err("unknown option or missing value"); }
-                arg = args[i].as_str();
-                i += 1;
-            }
-        }
-        apply(&mut im,op,arg)?;
-    }
+    let timings = transform(&mut im,&args[i..],output,false)?;
     let transform = start.elapsed().as_nanos();
     let start = Instant::now();
     let data = encode(output,im)?;

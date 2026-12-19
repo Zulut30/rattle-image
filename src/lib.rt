@@ -106,3 +106,5 @@ mod color;
 pub use color::Tone;
 mod scramble;
 mod filters;
+mod cleanup;
+mod upscale;

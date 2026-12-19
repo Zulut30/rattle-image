@@ -48,3 +48,18 @@ Published the source and GitHub Pages gallery. Enabled private reporting. Ran bo
 
 ## Rattle language attribution
 Added a language badge and direct links to the Rattle implementation. The gallery, five documentation pages and social previews identify the language explicitly. Regenerated the film and showcase captions using the same Rattle output frames. The v0.1.0 tag and published ZIPs remain unchanged.
+
+## Batch workflows • raster operations
+Implemented fixed margins, corner-based trim, border-connected cutout, local detail adjustment and two integer scaling modes in Rattle. The bicubic pass keeps four rows and accumulates signed premultiplied color. The development compiler accepted the library. Pixel reference tests and library checks follow separately.
+
+## Batch workflows • CLI
+Added rimg batch and single-file flags in 0.2.0-dev. A two-image smoke test produced enlarged PNGs and a second run refused both existing files. Filenames are planned before processing. Equal output names fail together and each output is opened exclusively. Simplified the flood-fill neighbor checks after the first compiler pass.
+
+## Batch workflows • local verification
+All 283 integration calls, 49 vectors and 78 new workflow cases passed on the 0.2.0-dev development build under QEMU with Pillow 10.2.0. Compared the bicubic results against a direct rational 2D reference. Checked hidden RGB, four-connected fills, blank inputs, invalid margins, size limits, UTF-8 paths, name collisions, symlinks and partial failures. Bazel rechecked //checks:libraries after the final flood-fill change. The new CLI has no linked safety verdict yet. Added the workflow cases to both Linux test paths.
+
+## Batch workflows • examples, gallery and evidence
+The Rattle API example passed after exercising all six new methods. A separate Bazel target checks the CLI sources as a library. Its contracts, theorem and MIR typing actions completed against dependency contracts. Rechecked the standalone model without cache and confirmed rejection of the false inversion control. Added camera fixtures rendered by three real CLI folder commands, a recipe selector, command copying, download links and CLI/API documentation. Browser checks covered 320, 390 and 1280 pixel widths. The macOS bridge reproduced the catalog output byte for byte. Versioned the archive destinations to keep the existing v0.1.0 files intact.
+
+## Batch workflows • final checks
+Repeated the API example, all 410 development CLI calls and both conditional Bazel checks after adding help text and an existing-output fast path. A 100-file copy of the catalog recipe produced 100 byte-identical matches. A mixed 103-file folder spanning PNG, PGM, PPM and QOI finished with zero failures. A separate 1920×1080 frame scaled to 3840×2160. Checked clipboard contents and actual downloads for each gallery recipe. Both original release ZIPs still match their v0.1.0 checksums.

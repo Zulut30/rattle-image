@@ -3,7 +3,7 @@
 <p align="center">An image processing library and CLI written in <a href="https://github.com/anthropics/rattle"><strong>Rattle</strong></a>, Anthropic’s research-preview programming language.</p>
 <p align="center">
   <a href="https://zulut30.github.io/rattle-image/"><b>Try the interactive gallery</b></a> ·
-  <a href="https://github.com/Zulut30/rattle-image/releases/tag/v0.1.0">Download source</a> ·
+  <a href="https://github.com/Zulut30/rattle-image/releases/tag/v0.1.0">v0.1.0 source</a> ·
   <a href="docs/CLI.md">CLI reference</a> ·
   <a href="docs/VERIFICATION.md">AnTT proofs</a> ·
   <a href="docs/BUILD.md">Build from source</a>
@@ -34,7 +34,23 @@ Want to see what a real Rattle program looks like? Start with the [26-line pixel
 
 The [pixel operations](src), [PNG and QOI codecs](codecs/src) and [command-line tool](cli/src) are written in Rattle (`.rt`). Python runs reference tests and project tooling. TypeScript powers the gallery.
 
-Version 0.1.0 is an independent experimental source preview. The [native Bazel build](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) passed Rattle’s executable safety check. The quick development build skips proofs. Use trusted files.
+The development version is **0.2.0-dev**. The [native Bazel build](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) passed Rattle’s executable safety check for **v0.1.0**. The quick development build skips proofs. Use trusted files.
+
+## Process a folder with Rattle
+
+Build the development CLI using the [quick start](#quick-start). These recipes need 0.2.0-dev. Try the included camera or replace the input folder with your own PNG, QOI, PPM and PGM files.
+
+```sh
+rimg batch assets/gallery/batch/input output/catalog --format png --cutout 12 --trim 0 --pad 6 --upscale 3 --detail 40
+rimg batch assets/gallery/batch/input output/sprite --format png --cutout 0 --trim 0 --pad 6 --upscale-pixel 4
+rimg batch assets/gallery/batch/input output/edges --format png --shave 16,8,16,8 --sobel --threshold 120
+```
+
+| Input | Cutout and bicubic ×3 | Pixel art ×4 | Outlines |
+|---|---|---|---|
+| ![Cream background](assets/gallery/batch/input/camera.png) | ![Smooth cutout](assets/gallery/batch/catalog.png) | ![Crisp pixel cutout](assets/gallery/batch/sprite.png) | ![Camera outline](assets/gallery/batch/edges.png) |
+
+The cutout follows a flat background inward from the border. The reflection inside the lens survives even though it matches the background. Batch mode processes one file at a time, leaves existing outputs intact and reports any failures. [Options, examples and limits](docs/CLI.md#batch-processing)
 
 ## Features
 
@@ -99,13 +115,13 @@ Try a before and after slider for [Sobel edges](https://zulut30.github.io/rattle
 
 ## Formal verification
 
-AnTT checked a pointwise proof that the two maps cancel for arbitrary in-bounds coordinates and pixel labels. Rattle checked six total scalar kernels against core contracts. Bazel checked the three libraries against dependency contracts. The full native Bazel run also checked the dependency graph and the linked CLI verdict. The exact pixel results of the raster loop, decoders and CLI rely on tests. The compiler came from two matching hash-pinned builds, with an independent source bootstrap still pending. [Function-level evidence and limits](docs/VERIFICATION.md)
+AnTT checked a pointwise proof that the two maps cancel for arbitrary in-bounds coordinates and pixel labels. Rattle checked six total scalar kernels against core contracts. Bazel checked the three libraries against dependency contracts. The v0.1.0 native Bazel run also checked the dependency graph and the linked CLI verdict. The exact pixel results of the raster loop, decoders and CLI rely on tests. The compiler came from two matching hash-pinned builds, with an independent source bootstrap still pending. [Function-level evidence and limits](docs/VERIFICATION.md)
 
-Both the development CLI and the checked Bazel executable passed the same 332 invocations covering exact reference pixels, malformed inputs and recovery through 4K. [Run the tests and library checks](docs/BUILD.md#tests-and-checks)
+The 0.2.0-dev development build passed 410 CLI invocations including 78 [workflow tests](tests/workflows.py). The library and CLI source checks passed against dependency contracts. A full native verdict for this version is pending. [Run the tests and library checks](docs/BUILD.md#tests-and-checks)
 
 ## Benchmarks
 
-[72 samples](benchmarks/results.json) cover eight operations at three sizes. On native Linux x86-64, a single thread processed 1080p RGB in a median of **3.640 ms** for invert and **31.941 ms** for radius-three box blur. Timings exclude file I/O. See the [GitHub Actions run](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) for the development build. [Reproduction and methodology](benchmarks/README.md)
+The [72 v0.1.0 samples](benchmarks/results.json) cover eight operations at three sizes. On native Linux x86-64, a single thread processed 1080p RGB in a median of **3.640 ms** for invert and **31.941 ms** for radius-three box blur. Timings exclude file I/O. See the [GitHub Actions run](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) for the development build. [Reproduction and methodology](benchmarks/README.md)
 
 ## Supported formats
 

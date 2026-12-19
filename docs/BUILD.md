@@ -27,12 +27,13 @@ python3 -m venv .venv
 python -m pip install Pillow==12.2.0
 RIMG=dist/rimg python tests/check.py
 RIMG=dist/rimg python tests/vectors.py
+RIMG=dist/rimg python tests/workflows.py
 scripts/check-model.sh
 python scripts/check-kernels.py --negative
-bazel build //checks:libraries
+bazel build //checks:libraries //checks:cli
 ```
 
-The last two commands need Bazel 9.3.1. The kernel script requests the kernel development target to construct the checked logic and core contracts and then invokes the compiler's theorem and typing phases separately. AnTT checks the standalone project without cache. The libraries target requests the original Bazel theorem and typing actions for kernels, raster and codecs. It checks them against dependency contracts. The project sets checked=off in .bazelrc to rebuild logic and proofs locally instead of accepting upstream prechecked outputs.
+The last two commands need Bazel 9.3.1. The kernel script requests the kernel development target to construct the checked logic and core contracts and then invokes the compiler's theorem and typing phases separately. AnTT checks the standalone project without cache. The libraries target requests the original Bazel theorem and typing actions for kernels, raster and codecs. The cli target also checks the CLI sources as a library. Both targets use dependency contracts. The project sets checked=off in .bazelrc to rebuild logic and proofs locally instead of accepting upstream prechecked outputs.
 
 To reproduce the full dependency and executable checks, run the following commands. This path can take significantly longer. A missing verdict blocks a verified release.
 
@@ -41,6 +42,7 @@ bazel build //kernels //:raster //codecs //cli:rimg //examples:example
 bazel-bin/examples/example
 RIMG=bazel-bin/cli/rimg python tests/check.py
 RIMG=bazel-bin/cli/rimg python tests/vectors.py
+RIMG=bazel-bin/cli/rimg python tests/workflows.py
 ```
 
 ## Local Apple Silicon lab
@@ -54,6 +56,7 @@ On the prepared machine, start the existing profile if stopped with `colima star
 ```sh
 python scripts/scenes.py
 RIMG=dist/rimg python scripts/gallery.py
+RIMG=dist/rimg python scripts/batch-gallery.py
 python scripts/media.py
 cd demo
 npm ci --ignore-scripts
@@ -61,7 +64,7 @@ npm run build
 python3 serve.py
 ```
 
-The first command draws original pixel art from a fixed seed. The second runs the CLI for every plate and records the real comparisons. The third uses Pillow for composition and type and FFmpeg with libx264 for a silent 16-second film. It needs the generated .cache/frames folder. The original build used FFmpeg 9.0.2 with Arial Bold and Andale Mono on macOS. DejaVu Sans Bold and DejaVu Sans Mono are Linux fallbacks. Font and encoder versions affect presentation bytes. The browser uses pregenerated PNGs. The site can build directly from the tracked assets, without any native toolchain. Node 24.16.0 and TypeScript 5.9.3 were used. Serve demo/dist at localhost port 8787 or open its index.html. Set GITHUB_REPOSITORY to the real owner/name at build time for the project link. Otherwise the header links to the original project. Local builds do not deploy. The main branch deploys via GitHub Pages.
+The first command draws original pixel art from a fixed seed. The second runs the CLI for every plate and records the real comparisons. The third draws an original camera fixture and runs the three folder recipes through rimg. The fourth uses Pillow for composition and type and FFmpeg with libx264 for a silent 16-second film. It needs the generated .cache/frames folder. The original build used FFmpeg 9.0.2 with Arial Bold and Andale Mono on macOS. DejaVu Sans Bold and DejaVu Sans Mono are Linux fallbacks. Font and encoder versions affect presentation bytes. The browser uses pregenerated PNGs. The site can build directly from the tracked assets, without any native toolchain. Node 24.16.0 and TypeScript 5.9.3 were used. Serve demo/dist at localhost port 8787 or open its index.html. Set GITHUB_REPOSITORY to the real owner/name at build time for the project link. Otherwise the header links to the original project. Local builds do not deploy. The main branch deploys via GitHub Pages.
 
 ## Continuous integration
 
@@ -71,8 +74,8 @@ The separate [Linux experiment](https://github.com/Zulut30/rattle-image/actions/
 
 ## Local evidence
 
-The final CLI was tested with Ubuntu Python 3.12.3, Pillow 10.2.0 and QEMU 10.0.13. The main harness ran 283 CLI calls. An additional 49 calls covered fixed color, effect, geometry and alpha vectors, all five PNG predictors, one-byte IDAT fragments and independent coordinate enumeration including the permutation's exact order. The preview build used Apple Silicon Node 24.16.0 with the npm lockfile. The exact benchmark binary digest is in benchmarks/results.json. The script scripts/package.py dist/rimg bundles a local development archive and checksum. Review the notices before redistribution.
+The 0.2.0-dev development CLI was tested with Ubuntu Python 3.12.3, Pillow 10.2.0 and QEMU 10.0.13. The main harness ran 283 CLI calls. An additional 49 calls covered fixed color, effect, geometry and alpha vectors, all five PNG predictors, one-byte IDAT fragments and independent coordinate enumeration including the permutation's exact order. An additional 78 calls covered batch filesystems, cleanup and integer scaling against an independent reference. The preview build used Apple Silicon Node 24.16.0 with the npm lockfile. The exact benchmark binary digest is in benchmarks/results.json. The script scripts/package.py dist/rimg bundles a local development archive and checksum. Review the notices before redistribution.
 
-A clean unpack of the source ZIP rebuilt the identical development ELF with the same compiler, sources and Linux environment. The [hosted native experiment](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) completed the full Bazel dependency and executable checks and passed all 332 calls again on the checked build. Its pinned compiler is separate from the pending source bootstrap. The local 8 GiB VM ran short of memory during a cold upstream core theorem check and that run was stopped. The native source bootstrap has not been run here.
+For v0.1.0, a clean unpack of the source ZIP rebuilt the identical development ELF with the same compiler, sources and Linux environment. The [hosted native experiment](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) completed the full Bazel dependency and executable checks and passed all 332 calls again on the checked build. Its pinned compiler is separate from the pending source bootstrap. The local 8 GiB VM ran short of memory during a cold upstream core theorem check and that run was stopped. The native source bootstrap has not been run here.
 
-From a reviewed Git checkout, `python3 scripts/bundle.py` creates source and static site ZIPs and SHA256SUMS under dist. The script packages committed files from HEAD, rebuilds the site from the extracted archive in an isolated directory with locked npm dependencies and checks local links. SHA256SUMS covers only the two public ZIPs. Neither archive contains the language toolchain or a Rattle executable.
+From a reviewed Git checkout, `python3 scripts/bundle.py` creates source and static site ZIPs and SHA256SUMS under the versioned directory inside dist. The script packages committed files from HEAD, rebuilds the site from the extracted archive in an isolated directory with locked npm dependencies and checks local links. SHA256SUMS covers only the two public ZIPs. Neither archive contains the language toolchain or a Rattle executable.

@@ -1,0 +1,86 @@
+//! Non-recursive folder jobs. Plan names first, then decode one file at a time.
+use crate::{Error, decode, encode, read_file, transform};
+use std::fs;
+use std::io::Write;
+use std::os::unix::fs::MetadataExt;
+
+fn supported(ext: &str) -> bool {
+    matches!(ext, "png" | "qoi" | "pgm" | "ppm")
+}
+
+fn process(input: &str, output: &str, ops: &[String]) -> Result<(), Error> {
+    // Avoid decoding an entire finished batch on accidental retries.
+    if fs::symlink_metadata(output).is_ok() { return Err("output already exists"); }
+    let mut image = decode(input,read_file(input)?,"")?;
+    transform(&mut image,ops,output,true)?;
+    let bytes = encode(output,image)?;
+    // Exclusive creation also rejects dangling symlinks and concurrent writers.
+    let mut file = fs::File::create_new(output).map_err(|_| "output exists or cannot be created")?;
+    if file.write_all(bytes.as_slice()).is_err() {
+        let _ = fs::remove_file(output);
+        return Err("cannot write output");
+    }
+    Ok(())
+}
+
+pub fn run(args: &[String]) -> Result<i32, Error> {
+    if args.len() < 4 { return Err("batch needs input and output directories"); }
+    let input = args[2].as_str();
+    let output = args[3].as_str();
+    if output.starts_with("--") || input.is_empty() || output.is_empty() {
+        return Err("expected input and output directories");
+    }
+    let mut start = 4;
+    let mut format = "";
+    if args.len() > 4 && args[4].as_str() == "--format" {
+        if args.len() < 6 || !supported(args[5].as_str()) { return Err("batch format: png, qoi, pgm or ppm"); }
+        format = args[5].as_str();
+        start = 6;
+    }
+    let entries = fs::read_dir(input).map_err(|_| "cannot read input directory")?;
+    let mut jobs = Vec::new();
+    let mut skipped = 0usize;
+    for entry in entries {
+        let item = entry.map_err(|_| "cannot list input directory")?;
+        if !item.file_type().map_err(|_| "cannot inspect directory entry")?.is_file() {
+            skipped += 1;
+            continue;
+        }
+        let name = match item.file_name().into_string() {
+            Ok(s) => s,
+            Err(_) => { skipped += 1; continue; }
+        };
+        let (stem,ext) = match name.as_str().rsplit_once('.') {
+            Some((s,e)) if !s.is_empty() && supported(e) => (s,e),
+            _ => { skipped += 1; continue; }
+        };
+        let suffix = if format.is_empty() { ext } else { format };
+        jobs.push((format!("{}/{}.{}",output,stem,suffix),format!("{}/{}",input,name)));
+    }
+    if jobs.is_empty() { return Err("no supported input files in directory"); }
+    jobs.sort();
+    fs::create_dir_all(output).map_err(|_| "cannot create output directory")?;
+    let src = fs::metadata(input).map_err(|_| "cannot inspect input directory")?;
+    let dst = fs::metadata(output).map_err(|_| "cannot inspect output directory")?;
+    if src.dev() == dst.dev() && src.ino() == dst.ino() { return Err("use a distinct output directory"); }
+
+    let mut processed = 0usize;
+    let mut failed = 0usize;
+    for i in 0..jobs.len() {
+        let dest = jobs[i].0.as_str();
+        let source = jobs[i].1.as_str();
+        let collision = (i > 0 && jobs[i-1].0.as_str() == dest)
+                     || (i+1 < jobs.len() && jobs[i+1].0.as_str() == dest);
+        let result = if collision { Err("multiple inputs map to this output") }
+                     else { process(source,dest,&args[start..]) };
+        match result {
+            Ok(()) => { processed += 1; }
+            Err(msg) => {
+                eprintln!("rimg: {} -> {}: {}",source,dest,msg);
+                failed += 1;
+            }
+        }
+    }
+    println!("processed={} skipped={} failed={}",processed,skipped,failed);
+    Ok(if failed == 0 { 0 } else { 2 })
+}

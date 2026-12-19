@@ -1,0 +1,17 @@
+{
+  "catalog": {
+    "flags": "--cutout 12 --trim 0 --pad 6 --upscale 3 --detail 40",
+    "width": 348,
+    "height": 237
+  },
+  "sprite": {
+    "flags": "--cutout 0 --trim 0 --pad 6 --upscale-pixel 4",
+    "width": 464,
+    "height": 316
+  },
+  "edges": {
+    "flags": "--shave 16,8,16,8 --sobel --threshold 120",
+    "width": 128,
+    "height": 84
+  }
+}

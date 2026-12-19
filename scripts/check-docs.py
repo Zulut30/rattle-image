@@ -19,6 +19,16 @@ for scene in ('summit','harbor'):
     assert (g/f'{scene}.png').is_file()
 for scene in ('summit','harbor','fullHD'):
     assert gallery['comparisons'][scene] == 'Pixel Difference: 0'
+batch = g/'batch'
+recipes = json.loads((batch/'recipes.json').read_text())
+assert set(recipes) == {'catalog', 'sprite', 'edges'}
+for name,recipe in recipes.items():
+    data = (batch/(name+'.png')).read_bytes()
+    assert data[:8] == b'\x89PNG\r\n\x1a\n'
+    assert int.from_bytes(data[16:20], 'big') == recipe['width']
+    assert int.from_bytes(data[20:24], 'big') == recipe['height']
+    command = f"rimg batch assets/gallery/batch/input output/{name} --format png {recipe['flags']}"
+    assert command in (root/'README.md').read_text()
 bench = json.loads((root/'benchmarks/results.json').read_text())
 rows = bench['measurements']
 assert len({(r['shape'],r['op']) for r in rows}) == 24

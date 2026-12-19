@@ -1,0 +1,87 @@
+use crate::{Color, Error, Image, Sampling};
+
+#[derive(Clone, Copy)]
+struct Axis {
+    index: [usize;4],
+    weight: [i64;4],
+}
+
+// Sample at (i + 1/2) / factor - 1/2. Shifting by one source pixel
+// keeps the coordinate nonnegative even at the first output pixel.
+// Catmull-Rom coefficients share a denominator of 2 * (2 * factor)^3.
+fn cubic_axis(i: usize, len: usize, factor: usize) -> Axis {
+    let n = 2*i+1+factor;
+    let b = n/(2*factor);
+    let t = (n%(2*factor)) as i64;
+    let d = (2*factor) as i64;
+    Axis {
+        index: [b.saturating_sub(2),b.saturating_sub(1),b.min(len-1),(b+1).min(len-1)],
+        weight: [-t*(d-t)*(d-t),2*d*d*d-5*t*t*d+3*t*t*t,
+                 t*d*d+4*t*t*d-3*t*t*t,-t*t*(d-t)],
+    }
+}
+
+fn rounded(value: i64, unit: i64) -> u8 {
+    ((value.max(0)+unit/2)/unit).min(255) as u8
+}
+
+fn straight(sum: [i64;4], unit: i64) -> Color {
+    let a = rounded(sum[3],unit);
+    if a == 0 { return [0;4]; }
+    [rounded(sum[0],sum[3]),rounded(sum[1],sum[3]),rounded(sum[2],sum[3]),a]
+}
+
+impl Image {
+    /// Integer scale for photos and graphics. Interpolate premultiplied
+    /// colors with signed weights, rounding only after both axes.
+    pub fn upscale(&self, factor: usize) -> Result<Image, Error> {
+        if factor < 2 || factor > 4 { return Err("upscale factor: 2, 3 or 4"); }
+        let w = self.w*factor;
+        let h = self.h*factor;
+        let mut out = Image::new(w,h,self.c)?;
+        let d = (2*factor) as i64;
+        let unit = 2*d*d*d;
+        let mut columns = Vec::new();
+        for x in 0..w { columns.push(cubic_axis(x,self.w,factor)); }
+
+        // Four consecutive source rows occupy distinct slots. Reuse the
+        // horizontal pass across output rows without a full-size intermediate.
+        let mut rows = vec![[0i64;4];4*w];
+        let mut cached = [self.h;4];
+        for y in 0..h {
+            let v = cubic_axis(y,self.h,factor);
+            for j in 0..4 {
+                let row = v.index[j];
+                let slot = row%4;
+                if cached[slot] == row { continue; }
+                cached[slot] = row;
+                for x in 0..w {
+                    let u = columns[x];
+                    let mut sum = [0i64;4];
+                    for k in 0..4 {
+                        let p = self.at(row*self.w+u.index[k]);
+                        let a = p[3] as i64*u.weight[k];
+                        sum[3] += a;
+                        for c in 0..3 { sum[c] += p[c] as i64*a; }
+                    }
+                    rows[slot*w+x] = sum;
+                }
+            }
+            for x in 0..w {
+                let mut sum = [0i64;4];
+                for j in 0..4 {
+                    let p = rows[(v.index[j]%4)*w+x];
+                    for c in 0..4 { sum[c] += p[c]*v.weight[j]; }
+                }
+                out.put(y*w+x,straight(sum,unit*unit));
+            }
+        }
+        Ok(out)
+    }
+
+    /// Repeat exact source pixels for sprites and pixel art.
+    pub fn upscale_pixel(&self, factor: usize) -> Result<Image, Error> {
+        if factor < 2 || factor > 4 { return Err("upscale factor: 2, 3 or 4"); }
+        self.resize(self.w*factor,self.h*factor,Sampling::Nearest)
+    }
+}

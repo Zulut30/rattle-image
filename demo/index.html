@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rattle Image · Image processing in Anthropic’s Rattle language</title>
-  <meta name="description" content="Explore an image processing library written in Rattle, Anthropic’s research-preview programming language. Try pixel filters, copy CLI commands and read AnTT proofs.">
+  <meta name="description" content="Explore an image processing library written in Rattle, Anthropic’s research-preview programming language. Batch trim, cut out flat backgrounds and upscale with rimg.">
   <link rel="canonical" href="https://zulut30.github.io/rattle-image/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Rattle Image · Can Rattle put 2,073,600 pixels back?">
@@ -29,7 +29,7 @@
 <body>
 <header><nav>
   <a class="brand" href="#top"><img src="logo.svg" alt="" width="42" height="42">Rattle Image</a>
-  <a href="#proofs">Verification</a><a href="#bench">Benchmarks</a>
+  <a href="#batch">Batch tools</a><a href="#proofs">Verification</a><a href="#bench">Benchmarks</a>
   <a href="docs/CLI.html">CLI docs ↗</a><a id="github" href="https://github.com/Zulut30/rattle-image">Star on GitHub ↗</a>
 </nav></header>
 <main id="top">
@@ -57,6 +57,26 @@
       <div class="bar"><a id="download" download>Save result ↓</a><button id="share">Copy link</button><a href="demo.mp4">Watch film ↗</a></div>
     </aside>
   </div>
+  <section class="block" id="batch">
+    <small>New in 0.2.0-dev / Batch tools</small>
+    <h2>One command for a folder.</h2>
+    <p>Pick a recipe to preview real <code>rimg</code> output. Run the command from the repository root or replace the input folder with your own. Existing files are protected.</p>
+    <div class="switch" role="group" aria-label="Batch recipe">
+      <button data-recipe="catalog" aria-pressed="true">Cutout ×3</button>
+      <button data-recipe="sprite" aria-pressed="false">Pixel art ×4</button>
+      <button data-recipe="edges" aria-pressed="false">Outlines</button>
+    </div>
+    <div class="pair">
+      <figure><img src="gallery/batch/input/camera.png" alt="Pixel camera on a cream background">
+        <figcaption>Original · 160 × 100 <a href="gallery/batch/input/camera.png" download>Save input ↓</a></figcaption>
+      </figure>
+      <figure><img id="result" src="gallery/batch/catalog.png" alt="Camera on transparency">
+        <figcaption><span id="result-size" aria-live="polite"></span> <a id="batch-download" download>Save result ↓</a></figcaption>
+      </figure>
+    </div>
+    <p id="recipe-note"></p>
+    <div class="command"><code id="batch-command"></code><button id="batch-copy" aria-live="polite">Copy</button></div>
+  </section>
   <section class="block" id="round">
     <small>01 / Reversible pixel scramble</small>
     <h2>Every pixel returns.</h2>
@@ -66,7 +86,7 @@
   </section>
   <section class="block" id="proofs">
     <small>02 / AnTT</small><h2>What has been checked?</h2>
-    <p>Model proofs describe coordinates and values. The native Bazel build passed Rattle’s safety check. File and filter results have test coverage. <a href="docs/VERIFICATION.html">Read the proof scope ↗</a></p>
+    <p>Model proofs describe coordinates and values. The v0.1.0 native Bazel build passed Rattle’s safety check. The new batch commands have passed development tests. File and filter results have test coverage. <a href="docs/VERIFICATION.html">Read the proof scope ↗</a></p>
     <table><thead><tr><th>Property</th><th>Scope</th><th>Status</th></tr></thead>
     <tbody>
       <tr><td>Size, offset &amp; channel bounds</td><td>Rattle kernels</td><td>Machine-checked</td></tr>
@@ -74,7 +94,7 @@
       <tr><td>Double flip, double invert, four turns</td><td>AnTT model</td><td>Machine-checked</td></tr>
       <tr><td>Scramble and restore</td><td>AnTT model</td><td>Machine-checked</td></tr>
       <tr><td>Library theorems and MIR typing</td><td>Against dependency contracts</td><td>Machine-checked</td></tr>
-      <tr><td>CLI safety verdict</td><td><a href="https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564">Native Bazel build ↗</a></td><td>Machine-checked</td></tr>
+      <tr><td>CLI safety verdict · v0.1.0</td><td><a href="https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564">Native Bazel build ↗</a></td><td>Machine-checked</td></tr>
       <tr><td>RGBA recovery through 4K</td><td>Executable</td><td>Tested</td></tr>
     </tbody></table>
   </section>
@@ -92,5 +112,5 @@
     <p><a href="docs/BUILD.html">Build the CLI ↗</a> · <a href="docs/API.html">Library API ↗</a> · <a href="https://github.com/Zulut30/rattle-image">View the source on GitHub ↗</a></p>
   </section>
 </main>
-<footer><span>Rattle Image · v0.1.0 · MIT</span><span>Independent project written in <a href="https://github.com/anthropics/rattle">Rattle</a>.</span></footer>
+<footer><span>Rattle Image · 0.2.0-dev · MIT</span><span>Independent project written in <a href="https://github.com/anthropics/rattle">Rattle</a>.</span></footer>
 </body></html>

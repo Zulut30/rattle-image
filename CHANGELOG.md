@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-dev · Unreleased
+
+- Process a directory with ordered CLI operations and optional format conversion. Existing outputs are protected and colliding names produce per-file errors.
+- Added fixed edge removal, automatic trim, border-connected background cutout, adjustable detail and two 2×–4× scaling modes in Rattle.
+- Added three reproducible folder recipes, 78 workflow checks and a conditional CLI source check. The v0.1.0 safety verdict and timings belong to that preview.
+
 ## 0.1.0 · Experimental Preview · 2026-12-19
 
 - Introduced packed gray, RGB and RGBA images, ordered rimg pipelines, RAW, binary Netpbm, PNG subset and QOI.

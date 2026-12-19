@@ -33,7 +33,7 @@ def pixel_tests(base):
     rng = random.Random(901)
     a, b = base/'a.png', base/'b.png'
     run('--help')
-    assert b"0.1.0" in run('--version')
+    assert b"0.2.0-dev" in run('--version')
     for dims in [(1, 1), (1, 100), (100, 1), (2, 2), (3, 3), (127, 255),
                  (512, 512), (1920, 1080), (3840, 2160)]:
         w, h = dims

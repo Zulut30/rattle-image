@@ -6,6 +6,7 @@ const files = ['index.html','style.css','../assets/gallery','../assets/logo.svg'
                '../assets/demo.mp4','../benchmarks/results.json','../docs'];
 for (const f of files) cpSync(f,'dist/'+f.split('/').pop(),{recursive:true});
 writeFileSync('dist/data.js',Object.entries({
+  recipes:read('dist/gallery/batch/recipes.json'),
   plates:read('dist/gallery/index.json'),timings:read('dist/results.json'),repo
 }).map(([k,v])=>'const '+k+' = '+JSON.stringify(v)+';').join('\n'));
 writeFileSync('dist/.nojekyll','');

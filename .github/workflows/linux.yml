@@ -81,6 +81,7 @@ jobs:
           export RIMG=dist/rimg
           python3 tests/check.py
           python3 tests/vectors.py
+          python3 tests/workflows.py
           export BENCH_CPU="$(lscpu | awk -F ': +' '/^Model name:/{print $2; exit}')"
           export BENCH_ENGINE="GitHub Actions ubuntu-24.04, native x86-64, $(nproc) vCPUs"
           export BENCH_BUILD="scripts/dev.sh -O3, no program verdict"
@@ -93,7 +94,7 @@ jobs:
           if-no-files-found: error
       - name: Verify the project libraries and negative control
         run: |
-          bazel build --jobs=3 //checks:libraries
+          bazel build --jobs=3 //checks:libraries //checks:cli
           python3 scripts/check-kernels.py --negative
       - name: Require the full dependency and link verdict
         run: |
@@ -101,3 +102,4 @@ jobs:
           bazel-bin/examples/example
           python3 tests/check.py
           python3 tests/vectors.py
+          python3 tests/workflows.py
