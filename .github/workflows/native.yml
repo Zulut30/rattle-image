@@ -1,0 +1,66 @@
+name: Native Rattle and release checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  native:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64, rattle]
+    timeout-minutes: 960
+    defaults:
+      run:
+        shell: bash
+        working-directory: rattle-image
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: rattle-image
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: anthropics/rattle
+          ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+          path: rattle
+          persist-credentials: false
+      - name: Check native environment
+        run: |
+          grep -qw avx2 /proc/cpuinfo
+          test "$(bazel --version)" = "bazel 9.3.1"
+          python3 -c 'from PIL import __version__; assert __version__ == "12.2.0"'
+      - name: Build checker from pinned sources
+        run: |
+          cd ../rattle/antt
+          rustup target add x86_64-unknown-linux-musl
+          cargo build --locked --release -p antt
+      - run: scripts/check-model.sh
+      - name: Bootstrap compiler
+        run: |
+          cd ../rattle/rattle
+          ./bootstrap.sh
+          echo "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  build/rattle" | sha256sum -c -
+      - name: Exercise development build
+        run: |
+          scripts/dev.sh
+          scripts/dev.sh example
+          dist/example
+          RIMG=dist/rimg python3 tests/check.py
+          RIMG=dist/rimg python3 tests/vectors.py
+      - run: python3 scripts/check-kernels.py --negative
+      - name: Check project libraries against dependency contracts
+        run: bazel build //checks:libraries
+      - name: Require full Bazel verification
+        run: |
+          bazel build //kernels //:raster //codecs //examples:example //cli:rimg
+          bazel-bin/examples/example
+          python3 tests/check.py
+          python3 tests/vectors.py
+          python3 scripts/check-docs.py
+          python3 scripts/package.py bazel-bin/cli/rimg
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-review
+          path: rattle-image/dist/*.tar.gz*
+          if-no-files-found: error
+          retention-days: 7

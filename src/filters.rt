@@ -1,0 +1,145 @@
+use crate::{Image, Error, Color, luma};
+use crate::color::clip;
+
+fn weighted(p: Color) -> [usize;4] {
+    let a = p[3] as usize;
+    [p[0] as usize*a,p[1] as usize*a,p[2] as usize*a,a]
+}
+
+fn combine(s: &mut [usize;4], p: [usize;4], add: bool) {
+    for k in 0..4 {
+        if add { s[k] += p[k]; } else { s[k] -= p[k]; }
+    }
+}
+
+fn average(s: [usize;4], count: usize) -> Color {
+    if s[3] == 0 { return [0;4]; }
+    let mut p = [0u8;4];
+    for k in 0..3 { p[k] = ((s[k]+s[3]/2)/s[3]) as u8; }
+    p[3] = ((s[3]+count/2)/count) as u8;
+    p
+}
+
+impl Image {
+    pub fn pixelate(&mut self, n: usize) -> Result<(), Error> {
+        if n == 0 || n > 16384 { return Err("pixel size: 1..16384"); }
+        if n == 1 { return Ok(()); }
+        let mut y = 0;
+        while y < self.h {
+            let b = self.h.min(y+n);
+            let mut x = 0;
+            while x < self.w {
+                let r = self.w.min(x+n);
+                let mut s = [0usize;4];
+                for v in y..b {
+                    for u in x..r { combine(&mut s,weighted(self.at(v*self.w+u)),true); }
+                }
+                let p = average(s,(b-y)*(r-x));
+                for v in y..b {
+                    for u in x..r { self.put(v*self.w+u,p); }
+                }
+                x = r;
+            }
+            y = b;
+        }
+        Ok(())
+    }
+
+    // Keep a vertical window per column and slide its horizontal sum across each row.
+    pub fn blur(&self, n: usize) -> Result<Image, Error> {
+        if n == 0 || n > 256 { return Err("blur radius: 1..256"); }
+        let w = self.w;
+        let h = self.h;
+        let mut out = Image::new(w,h,self.c)?;
+        let mut sums = vec![[0usize;4];w];
+        for y in 0..h {
+            let top = y.saturating_sub(n);
+            let bottom = h.min(y+n+1);
+            let first = if y == 0 { 0 } else { (y+n).min(h) };
+            for x in 0..w {
+                if y > n { combine(&mut sums[x],weighted(self.at((top-1)*w+x)),false); }
+                for v in first..bottom { combine(&mut sums[x],weighted(self.at(v*w+x)),true); }
+            }
+            let mut s = [0usize;4];
+            for x in 0..w {
+                let l = x.saturating_sub(n);
+                let r = w.min(x+n+1);
+                if x > n { combine(&mut s,sums[l-1],false); }
+                let from = if x == 0 { 0 } else { (x+n).min(w) };
+                for u in from..r { combine(&mut s,sums[u],true); }
+                out.put(y*w+x,average(s,(r-l)*(bottom-top)));
+            }
+        }
+        Ok(out)
+    }
+
+    pub fn rgb_shift(&self, n: usize) -> Result<Image, Error> {
+        if n > 16384 { return Err("shift: 0..16384"); }
+        let mut out = Image::new(self.w,self.h,self.c.max(3))?;
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let row = y*self.w;
+                let mut p = self.at(row+x);
+                let a = self.at(row+x.saturating_sub(n));
+                let b = self.at(row+(x+n).min(self.w-1));
+                if a[3] > 0 { p[0] = a[0]; }
+                if b[3] > 0 { p[2] = b[2]; }
+                out.put(row+x,p);
+            }
+        }
+        Ok(out)
+    }
+
+    pub fn edges(&self, sharpen: bool) -> Result<Image, Error> {
+        let w = self.w;
+        let mut out = Image::new(w,self.h,self.c)?;
+        for y in 0..self.h {
+            for x in 0..w {
+                let i = y*w+x;
+                let mut p = self.at(i);
+                let mut gray = [0i32;9];
+                let mut rgb = [0i32;3];
+                for j in 0..9 {
+                    let u = (x+j%3).saturating_sub(1).min(w-1);
+                    let v = (y+j/3).saturating_sub(1).min(self.h-1);
+                    let mut q = self.at(v*w+u);
+                    if q[3] == 0 { q = p; }
+                    gray[j] = luma(q) as i32;
+                    if j%2 == 1 {
+                        for k in 0..3 { rgb[k] += q[k] as i32; }
+                    }
+                }
+                if sharpen {
+                    for k in 0..3 { p[k] = clip(5*p[k] as i32-rgb[k]); }
+                } else {
+                    let gx = gray[2]+2*gray[5]+gray[8]-gray[0]-2*gray[3]-gray[6];
+                    let gy = gray[6]+2*gray[7]+gray[8]-gray[0]-2*gray[1]-gray[2];
+                    let edge = clip(gx.abs()+gy.abs());
+                    p = [edge,edge,edge,p[3]];
+                }
+                out.put(i,p);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Raster glyphs for space, period, colon, dash, plus, star, hash and at.
+    pub fn ascii(&self) -> Result<Image, Error> {
+        let glyphs = [[0,0,0,0,0,0,0],[0,0,0,0,0,6,6],[0,6,6,0,6,6,0],
+                      [0,0,0,31,0,0,0],[0,4,4,31,4,4,0],[0,21,14,31,14,21,0],
+                      [10,10,31,10,31,10,10],[14,17,23,21,23,16,15]];
+        let mut out = Image::new(self.w,self.h,self.c.max(3))?;
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let u = (x/6*6+3).min(self.w-1);
+                let v = (y/8*8+4).min(self.h-1);
+                let g = luma(self.at(v*self.w+u)) as usize / 32;
+                let a = self.at(y*self.w+x)[3];
+                let lit = y%8 < 7 && x%6 < 5 && (glyphs[g][y%8] & (16 >> (x%6))) != 0;
+                let p = if lit { [255,208,156,a] } else { [20,21,30,a] };
+                out.put(y*self.w+x,p);
+            }
+        }
+        Ok(out)
+    }
+}

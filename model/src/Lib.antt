@@ -1,0 +1,78 @@
+-- Mathematical image semantics. Pixels can be any natural-number labels.
+from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from native.Nat use mod-lt, mul-le-mul_right
+from native.Bool use ltb
+from std.Bool use cond
+from std.Path use refl, ◌≡◌
+
+abbrev pub complement : ℕ → ℕ
+complement v = 255 - v
+
+pub invert_twice : (v : ℕ) → v ≤ 255 → (complement v ≤ 255) × (complement (complement v) ≡ v)
+invert_twice v h = (omega, omega)
+
+abbrev pub mirror : ℕ → ℕ → ℕ
+mirror n x = n - 1 - x
+
+pub flip_twice : (n x : ℕ) → x < n → (mirror n x < n) × (mirror n (mirror n x) ≡ x)
+flip_twice n x h = (omega, omega)
+
+abbrev pub Raster : Type 0
+Raster = ℕ → ℕ → ℕ
+
+abbrev pub turn : ℕ → Raster → Raster
+turn h f x y = f y (mirror h x)
+
+pub four_turns : (w h : ℕ) (f : Raster) (x y : ℕ) → x < w → y < h →
+  turn w (turn h (turn w (turn h f))) x y ≡ f x y
+four_turns w h f x y hx hy = rw ((flip_twice w x hx).1, (flip_twice h y hy).1) refl
+
+pub storage : (w h c : ℕ) → w * h ≤ 16777216 → c ≤ 4 → w * h * c ≤ 67108864
+storage w h c area channels = omega (mul-le-mul_right c area)
+
+pub index_end : (x y w h c : ℕ) → x < w → y < h → (y * w + x) * c + c ≤ w * h * c
+index_end x y w h c hx hy =
+  let row : y * w + x + 1 ≤ w * h = omega (mul-le-mul_right w hy)
+  in omega (mul-le-mul_right c row)
+
+abbrev pub add_wrap : ℕ → ℕ → ℕ → ℕ
+add_wrap n d i = cond (ltb (i + d) n) (i + d) (i + d - n)
+
+abbrev pub sub_wrap : ℕ → ℕ → ℕ → ℕ
+sub_wrap n d i = cond (ltb i d) (i + n - d) (i - d)
+
+pub shift : (n d i : ℕ) → i < n → d < n →
+  (add_wrap n d i < n) × (sub_wrap n d i < n) ×
+  (sub_wrap n d (add_wrap n d i) ≡ i) × (add_wrap n d (sub_wrap n d i) ≡ i)
+shift n d i hi hd = (grind, grind, grind, grind)
+
+abbrev pub dx : ℕ → ℕ → ℕ
+dx w y = (13 * y * y + 73 * y + 19) % w
+
+abbrev pub dy : ℕ → ℕ → ℕ
+dy h x = (7 * x * x + 151 * x + 31) % h
+
+-- A pullback by a cyclic row translation followed by a column translation.
+abbrev pub scramble : ℕ → ℕ → Raster → Raster
+scramble w h f x y =
+  let u = add_wrap w (dx w y) x in f u (add_wrap h (dy h u) y)
+
+abbrev pub restore : ℕ → ℕ → Raster → Raster
+restore w h f x y =
+  let v = sub_wrap h (dy h x) y in f (sub_wrap w (dx w v) x) v
+
+pub round_trip : (w h : ℕ) (f : Raster) (x y : ℕ) → x < w → y < h →
+  restore w h (scramble w h f) x y ≡ f x y
+round_trip w h f x y hx hy =
+  let v = sub_wrap h (dy h x) y in
+  let row = shift w (dx w v) x hx (mod-lt _ omega) in
+  let col = shift h (dy h x) y hy (mod-lt _ omega) in
+  rw (row.3, col.3) refl
+
+pub other_direction : (w h : ℕ) (f : Raster) (x y : ℕ) → x < w → y < h →
+  scramble w h (restore w h f) x y ≡ f x y
+other_direction w h f x y hx hy =
+  let u = add_wrap w (dx w y) x in
+  let row = shift w (dx w y) x hx (mod-lt _ omega) in
+  let col = shift h (dy h u) y hy (mod-lt _ omega) in
+  rw (col.2, row.2) refl

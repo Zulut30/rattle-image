@@ -1,0 +1,2 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+rattle_library(name = "codecs", deps = ["//:raster", "@rattle//examples/zlib/zip", "@rattle//library/std"])

@@ -1,0 +1,197 @@
+#![targets("x86_64-linux")]
+#![dialect(Rust)]
+
+use raster::{Image, Error, Sampling, Tone};
+use std::io::Read;
+use std::time::Instant;
+
+fn help() {
+    println!("rimg 0.1.0  |  Rattle Image
+rimg INPUT OUTPUT [operations...] [--timings]
+rimg info INPUT
+rimg verify ORIGINAL RESTORED
+
+Files: .pgm .ppm .png .qoi .raw .rgb .rgba (lowercase)
+For raw input append --raw WxHxC immediately after the paths.
+Operations run left to right. Output extension selects the encoder.
+  --resize WxH     --nearest WxH   --fit WxH       --thumbnail WxH
+  --crop X,Y,W,H   --pad N         --rotate DEG    --flip h|v
+  --grayscale      --invert        --sepia         --brightness -255..255
+  --contrast 0..400  --saturation 0..400  --threshold 0..255
+  --opacity 0..100   --posterize 2..256   --channels 1|3|4
+  --effect gameboy|dither|duotone|ascii
+  --pixelate N     --blur R        --sharpen       --sobel
+  --shift N        --scramble      --restore
+  --help             --version");
+}
+
+fn number(s: &str) -> Result<usize, Error> { s.parse::<usize>().map_err(|_| "expected unsigned integer") }
+fn signed(s: &str) -> Result<i32, Error> { s.parse::<i32>().map_err(|_| "expected integer") }
+fn pair(s: &str) -> Result<(usize, usize), Error> {
+    let (a,b) = s.split_once('x').ok_or("expected WxH")?;
+    Ok((number(a)?,number(b)?))
+}
+
+fn read_file(path: &str) -> Result<Vec<u8>, Error> {
+    let mut f = std::fs::File::open(path).map_err(|_| "cannot open input")?;
+    let meta = f.metadata().map_err(|_| "cannot stat input")?;
+    if !meta.is_file() || meta.len() > 83886080 { return Err("expected regular file up to 80 MiB"); }
+    let mut bytes = vec![0u8; meta.len() as usize];
+    f.read_exact(&mut bytes).map_err(|_| "cannot read input")?;
+    Ok(bytes)
+}
+
+fn decode(path: &str, data: Vec<u8>, raw: &str) -> Result<Image, Error> {
+    if path.ends_with(".rgb") || path.ends_with(".rgba") || path.ends_with(".raw") {
+        let (w,hc) = raw.split_once('x').ok_or("raw input needs --raw WxHxC")?;
+        let (h,c) = pair(hc)?;
+        if (path.ends_with(".rgb") && c != 3) || (path.ends_with(".rgba") && c != 4) {
+            return Err("raw channels conflict with extension");
+        }
+        return codecs::raw(data,number(w)?,h,c);
+    }
+    if !raw.is_empty() { return Err("--raw requires raw input"); }
+    if path.ends_with(".qoi") { return codecs::qoi::decode(&data); }
+    if path.ends_with(".png") { return codecs::png::decode(&data); }
+    if path.ends_with(".ppm") || path.ends_with(".pgm") { return codecs::pnm(&data); }
+    Err("unsupported input extension")
+}
+
+fn encode(path: &str, mut im: Image) -> Result<Vec<u8>, Error> {
+    if path.ends_with(".qoi") { return codecs::qoi::encode(&im); }
+    if path.ends_with(".png") { return codecs::png::encode(&im); }
+    if path.ends_with(".ppm") || path.ends_with(".pgm") {
+        im.convert(if path.ends_with(".pgm") { 1 } else { 3 })?;
+        return codecs::encode_pnm(&im);
+    }
+    if path.ends_with(".rgb") { im.convert(3)?; }
+    else if path.ends_with(".rgba") { im.convert(4)?; }
+    else if !path.ends_with(".raw") { return Err("unsupported output extension"); }
+    Ok(im.into_bytes())
+}
+
+fn effect(im: &mut Image, arg: &str) -> Result<(), Error> {
+    let tone = match arg {
+        "ascii" => { *im = im.ascii()?; return Ok(()); }
+        "gameboy" => Tone::Gameboy,
+        "dither" => Tone::Dither,
+        "duotone" => Tone::Duotone([25,15,66,255],[255,134,74,255]),
+        _ => return Err("unknown effect"),
+    };
+    im.tone(tone)
+}
+
+fn apply(im: &mut Image, op: &str, arg: &str) -> Result<(), Error> {
+    match op {
+        "--resize" | "--nearest" | "--fit" | "--thumbnail" => {
+            let (w,h) = pair(arg)?;
+            *im = match op {
+                "--resize" => im.resize(w,h,Sampling::Bilinear)?,
+                "--nearest" => im.resize(w,h,Sampling::Nearest)?,
+                _ => im.fit(w,h,op == "--fit")?,
+            };
+        }
+        "--crop" => {
+            let (x,s) = arg.split_once(',').ok_or("expected X,Y,W,H")?;
+            let (y,s) = s.split_once(',').ok_or("expected X,Y,W,H")?;
+            let (w,h) = s.split_once(',').ok_or("expected X,Y,W,H")?;
+            *im = im.crop(number(x)?,number(y)?,number(w)?,number(h)?)?;
+        }
+        "--pixelate" => im.pixelate(number(arg)?)?,
+        "--blur" => *im = im.blur(number(arg)?)?,
+        "--shift" => *im = im.rgb_shift(number(arg)?)?,
+        "--sobel" | "--sharpen" => *im = im.edges(op == "--sharpen")?,
+        "--scramble" | "--restore" => *im = im.permute(op == "--restore")?,
+        "--rotate" => *im = im.rotate(number(arg)?)?,
+        "--pad" => *im = im.pad(number(arg)?,[0;4])?,
+        "--flip" => match arg {
+            "h" => im.flip(true), "v" => im.flip(false), _ => return Err("expected h or v"),
+        },
+        "--channels" => im.convert(number(arg)?)?,
+        "--effect" => effect(im,arg)?,
+        "--grayscale" => im.tone(Tone::Grayscale)?,
+        "--invert" => im.tone(Tone::Invert)?,
+        "--sepia" => im.tone(Tone::Sepia)?,
+        "--brightness" => im.tone(Tone::Brightness(signed(arg)?))?,
+        "--threshold" => im.tone(Tone::Threshold(signed(arg)?))?,
+        "--contrast" => im.tone(Tone::Contrast(signed(arg)?))?,
+        "--saturation" => im.tone(Tone::Saturation(signed(arg)?))?,
+        "--opacity" => im.tone(Tone::Opacity(signed(arg)?))?,
+        "--posterize" => im.tone(Tone::Posterize(signed(arg)?))?,
+        _ => return Err("unknown operation"),
+    }
+    Ok(())
+}
+
+fn execute(args: &[String]) -> Result<i32, Error> {
+    if args.len() < 2 { return Err("missing command, try --help"); }
+    let cmd = args[1].as_str();
+    if args.len() == 2 && cmd == "--help" { help(); return Ok(0); }
+    if args.len() == 2 && cmd == "--version" { println!("rimg 0.1.0"); return Ok(0); }
+    let info = cmd == "info";
+    let verify = cmd == "verify";
+    let mut i = if verify { 4 } else { 3 };
+    if args.len() < i || cmd.starts_with("--") { return Err("invalid command or missing path"); }
+    let input = args[if info || verify { 2 } else { 1 }].as_str();
+    let mut raw = "";
+    if i < args.len() && args[i].as_str() == "--raw" {
+        if i+1 == args.len() { return Err("missing raw dimensions"); }
+        raw = args[i+1].as_str();
+        i += 2;
+    }
+    if (info || verify) && i != args.len() { return Err("unexpected arguments"); }
+    let start = Instant::now();
+    let bytes = read_file(input)?;
+    let read = start.elapsed().as_nanos();
+    let start = Instant::now();
+    let mut im = decode(input,bytes,raw)?;
+    let decode_time = start.elapsed().as_nanos();
+    if info {
+        println!("{}x{} channels={} bytes={}", im.width(), im.height(), im.channels(), im.bytes().len());
+        return Ok(0);
+    }
+    if verify {
+        let path = args[3].as_str();
+        let other = decode(path,read_file(path)?,raw)?;
+        let diff = im.difference(&other)?;
+        println!("Pixel Difference: {}",diff);
+        return Ok(if diff == 0 { 0 } else { 1 });
+    }
+    let output = args[2].as_str();
+    if output.starts_with("--") || input == output { return Err("use a distinct output path"); }
+    let mut timings = false;
+    let start = Instant::now();
+    while i < args.len() {
+        let op = args[i].as_str();
+        i += 1;
+        if op == "--timings" { timings = true; continue; }
+        let mut arg = "";
+        match op {
+            "--invert" | "--sepia" | "--grayscale" | "--sobel" | "--sharpen" | "--scramble" | "--restore" => {}
+            _ => {
+                if i == args.len() { return Err("unknown option or missing value"); }
+                arg = args[i].as_str();
+                i += 1;
+            }
+        }
+        apply(&mut im,op,arg)?;
+    }
+    let transform = start.elapsed().as_nanos();
+    let start = Instant::now();
+    let data = encode(output,im)?;
+    let encoded = start.elapsed().as_nanos();
+    let start = Instant::now();
+    std::fs::write(output,data.as_slice()).map_err(|_| "cannot write output")?;
+    let written = start.elapsed().as_nanos();
+    if timings { println!("ns {} {} {} {} {}",read,decode_time,transform,encoded,written); }
+    Ok(0)
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let status = match execute(&args) {
+        Ok(code) => code,
+        Err(msg) => { eprintln!("rimg: {}",msg); 2 }
+    };
+    if status != 0 { std::process::exit(status); }
+}

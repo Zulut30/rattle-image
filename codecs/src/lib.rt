@@ -1,0 +1,55 @@
+//! Memory codecs. File policy belongs to the caller.
+#![targets("x86_64-linux")]
+#![dialect(Rust)]
+
+use raster::{Error, Image};
+
+pub fn raw(bytes: Vec<u8>, w: usize, h: usize, c: usize) -> Result<Image, Error> {
+    Image::from_bytes(w, h, c, bytes)
+}
+
+fn space(b: u8) -> bool { b == 32 || (b >= 9 && b <= 13) }
+
+fn number(b: &[u8], at: &mut usize) -> Result<usize, Error> {
+    while *at < b.len() {
+        if space(b[*at]) { *at += 1; }
+        else if b[*at] == 35 {
+            while *at < b.len() && b[*at] != 10 && b[*at] != 13 { *at += 1; }
+        } else { break; }
+    }
+    let start = *at;
+    let mut n = 0usize;
+    while *at < b.len() && b[*at] >= 48 && b[*at] <= 57 {
+        n = n * 10 + (b[*at] - 48) as usize;
+        if n > 16384 { return Err("PNM number exceeds limit"); }
+        *at += 1;
+    }
+    if start == *at || *at == b.len() || !space(b[*at]) { return Err("invalid PNM header"); }
+    Ok(n)
+}
+
+pub fn pnm(b: &[u8]) -> Result<Image, Error> {
+    if b.len() < 3 || b[0] != 80 || !space(b[2]) { return Err("expected P5 or P6"); }
+    let c = match b[1] { 53 => 1, 54 => 3, _ => return Err("expected binary P5 or P6") };
+    let mut at = 2;
+    let w = number(b, &mut at)?;
+    let h = number(b, &mut at)?;
+    if number(b, &mut at)? != 255 { return Err("expected PNM maxval 255"); }
+    let n = raster::size(w, h, c)?;
+    if b[at] == 13 && b.len() - at == n + 2 && b[at+1] == 10 { at += 1; }
+    at += 1;
+    if b.len() - at != n { return Err("incorrect PNM raster length"); }
+    raw(b[at..].to_vec(), w, h, c)
+}
+
+pub fn encode_pnm(image: &Image) -> Result<Vec<u8>, Error> {
+    let magic = match image.channels() {
+        1 => "P5", 3 => "P6", _ => return Err("convert alpha before writing PNM"),
+    };
+    let mut bytes = format!("{}\n{} {}\n255\n", magic, image.width(), image.height()).into_bytes();
+    bytes.extend_from_slice(image.bytes());
+    Ok(bytes)
+}
+
+pub mod png;
+pub mod qoi;

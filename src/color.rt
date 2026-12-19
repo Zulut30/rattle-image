@@ -1,0 +1,84 @@
+use crate::{Image, Color, Error, luma};
+
+#[derive(Clone, Copy)]
+pub enum Tone {
+    Grayscale, Invert, Brightness(i32), Contrast(i32), Threshold(i32),
+    Sepia, Saturation(i32), Opacity(i32), Posterize(i32),
+    Duotone(Color, Color), Gameboy, Dither,
+}
+
+pub(crate) fn clip(n: i32) -> u8 { n.max(0).min(255) as u8 }
+
+fn scale(x: i32, center: i32, percent: i32) -> u8 {
+    clip(center + (x-center)*percent/100)
+}
+
+fn apply(p: Color, op: Tone, x: usize, y: usize) -> Color {
+    let mut out = p;
+    let v = luma(p) as i32;
+    match op {
+        Tone::Sepia => {
+            let r = p[0] as i32;
+            let g = p[1] as i32;
+            let b = p[2] as i32;
+            out[0] = clip((393*r+769*g+189*b+500)/1000);
+            out[1] = clip((349*r+686*g+168*b+500)/1000);
+            out[2] = clip((272*r+534*g+131*b+500)/1000);
+        }
+        Tone::Opacity(n) => out[3] = ((p[3] as i32*n+50)/100) as u8,
+        Tone::Gameboy => {
+            let ramp = [[15,56,15], [48,98,48], [139,172,15], [155,188,15]];
+            for k in 0..3 { out[k] = ramp[v as usize/64][k]; }
+        }
+        Tone::Dither => {
+            let matrix = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+            let c = if v*32 > (2*matrix[(y%4)*4+x%4]+1)*255 { 255 } else { 0 };
+            out = [c, c, c, p[3]];
+        }
+        _ => {
+            for k in 0..3 {
+                let a = p[k] as i32;
+                out[k] = match op {
+                    Tone::Grayscale => v as u8,
+                    Tone::Invert => kernels::invert(p[k]),
+                    Tone::Brightness(n) => clip(a+n),
+                    Tone::Contrast(n) => scale(a, 128, n),
+                    Tone::Threshold(n) => if v >= n { 255 } else { 0 },
+                    Tone::Saturation(n) => scale(a, v, n),
+                    Tone::Posterize(n) => (((a*(n-1)+127)/255*255+(n-1)/2)/(n-1)) as u8,
+                    Tone::Duotone(lo, hi) => ((lo[k] as i32*(255-v)+hi[k] as i32*v+127)/255) as u8,
+                    _ => p[k],
+                };
+            }
+        }
+    }
+    out
+}
+
+impl Image {
+    pub fn tone(&mut self, op: Tone) -> Result<(), Error> {
+        match op {
+            Tone::Brightness(n) => if n < -255 || n > 255 { return Err("brightness: -255..255"); },
+            Tone::Contrast(n) | Tone::Saturation(n) => if n < 0 || n > 400 { return Err("percent: 0..400"); },
+            Tone::Threshold(n) => if n < 0 || n > 255 { return Err("threshold: 0..255"); },
+            Tone::Opacity(n) => {
+                if n < 0 || n > 100 { return Err("opacity: 0..100"); }
+                self.convert(4)?;
+            }
+            Tone::Posterize(n) => if n < 2 || n > 256 { return Err("levels: 2..256"); },
+            Tone::Sepia | Tone::Gameboy | Tone::Duotone(_, _) => if self.c == 1 { self.convert(3)?; },
+            Tone::Invert => {
+                for i in 0..self.data.len() {
+                    if self.c != 4 || i%4 != 3 { self.data[i] = kernels::invert(self.data[i]); }
+                }
+                return Ok(());
+            }
+            _ => {}
+        }
+        for i in 0..self.w*self.h {
+            let p = apply(self.at(i), op, i%self.w, i/self.w);
+            self.put(i, p);
+        }
+        Ok(())
+    }
+}

@@ -1,0 +1,17 @@
+#![dialect(Rust)]
+use raster::{Image, Pixel};
+
+fn main() {
+    let mut image = Image::solid(3, 2, 3, [0, 0, 255, 255]).unwrap();
+    assert!(image.get(3, 0).is_none());
+    assert!(image.set(Pixel { x: 0, y: 2, color: [0; 4] }).is_err());
+    image.set(Pixel { x: 2, y: 1, color: [1, 2, 3, 4] }).unwrap();
+    let copy = image.clone();
+    image.convert(4).unwrap();
+    assert!(image.get(2, 1).unwrap().color == [1, 2, 3, 255]);
+    image.convert(3).unwrap();
+    assert!(image.difference(&copy).unwrap() == 0);
+    assert!(Image::new(usize::MAX, 2, 3).is_err());
+    assert!(Image::from_bytes(1, 1, 3, vec![0; 2]).is_err());
+    println!("Image API passed");
+}

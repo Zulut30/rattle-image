@@ -1,0 +1,26 @@
+use crate::{Image, Error};
+
+fn dx(w: usize, y: usize) -> usize { (13*y*y+73*y+19)%w }
+fn dy(h: usize, x: usize) -> usize { (7*x*x+151*x+31)%h }
+
+impl Image {
+    /// Pull back along row/column permutations. Reverse in the opposite order.
+    pub fn permute(&self, reverse: bool) -> Result<Image, Error> {
+        let w = self.w;
+        let h = self.h;
+        let mut out = Image::new(w,h,self.c)?;
+        for y in 0..h {
+            for x in 0..w {
+                let (u,v) = if reverse {
+                    let v = kernels::retreat(y,h,dy(h,x));
+                    (kernels::retreat(x,w,dx(w,v)),v)
+                } else {
+                    let u = kernels::advance(x,w,dx(w,y));
+                    (u,kernels::advance(y,h,dy(h,u)))
+                };
+                out.put(y*w+x,self.at(v*w+u));
+            }
+        }
+        Ok(out)
+    }
+}

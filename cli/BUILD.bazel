@@ -1,0 +1,2 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+rattle_binary(name = "rimg", o3 = True, deps = ["//:raster", "//codecs", "@rattle//library/std"])

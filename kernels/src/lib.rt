@@ -1,0 +1,48 @@
+#![targets("x86_64-linux")]
+#![total]
+
+pub fn invert(c: u8) -> u8
+    ensures { result ≡ 255 - c }
+{
+    255 - c
+}
+
+pub fn reflect(i: usize, n: usize) -> usize
+    ensures inside { i < n → (result < n) × (result ≡ n - 1 - i) }
+    ensures outside { n ≤ i → result ≡ 0 }
+{
+    if i < n { n - 1 - i } else { 0 }
+}
+
+pub fn offset(x: usize, y: usize, w: usize, h: usize, c: usize) -> Option<usize>
+    ensures valid { w ≤ 16384 → h ≤ 16384 → 0 < c → c ≤ 4 → x < w → y < h → result ≡ Some ((y * w + x) * c) }
+    ensures bounds { (i : ℕ) → result ≡ Some i → (i ≡ (y * w + x) * c) × (i + c ≤ w * h * c) }
+{
+    if w > 16384 || h > 16384 || c == 0 || c > 4 || x >= w || y >= h {
+        return None;
+    }
+    Some((y * w + x) * c)
+}
+
+pub fn layout(w: usize, h: usize, c: usize) -> Option<usize>
+    ensures bounded { (n : ℕ) → result ≡ Some n → (n ≡ w * h * c) × (n ≤ 67108864) }
+    ensures valid { 0 < w → 0 < h → w ≤ 16384 → h ≤ 16384 → w * h ≤ 16777216 → (c ≡ 1 ⊎ c ≡ 3 ⊎ c ≡ 4) → result ≡ Some (w * h * c) }
+{
+    if w == 0 || h == 0 || w > 16384 || h > 16384 { return None; }
+    if w * h > 16777216 || (c != 1 && c != 3 && c != 4) { return None; }
+    Some(w * h * c)
+}
+
+pub fn advance(i: usize, n: usize, d: usize) -> usize
+    ensures { n ≤ 16384 → i < n → d < n → (result < n) × (result ≡ cond (ltb (i + d) n) (i + d) (i + d - n)) }
+{
+    if n > 16384 || i >= n || d >= n { return 0; }
+    if i + d < n { i + d } else { i + d - n }
+}
+
+pub fn retreat(i: usize, n: usize, d: usize) -> usize
+    ensures { n ≤ 16384 → i < n → d < n → (result < n) × (result ≡ cond (ltb i d) (i + n - d) (i - d)) }
+{
+    if n > 16384 || i >= n || d >= n { return 0; }
+    if i < d { i + n - d } else { i - d }
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Rattle Image">
+  <rect width="96" height="96" rx="20" fill="#17181d"/>
+  <path fill="#ff714d" d="M16 16h48v8h8v8h8v16h-8v8H56v8h8v8h8v8H48v-8h-8v-8h-8v16H16V40h16v8h24V32H16z"/>
+  <path fill="#ffce96" d="M16 16h16v16H16z"/>
+  <path fill="#fcf1da" d="M72 64h8v8h-8z"/>
+</svg>

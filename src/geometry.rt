@@ -1,0 +1,124 @@
+use crate::{Color, Error, Image, size};
+
+#[derive(Clone, Copy)]
+pub enum Sampling { Nearest, Bilinear }
+
+// Align pixel centers. Each pair of weights sums to 2 * dst.
+fn axis(i: usize, src: usize, dst: usize) -> (usize, usize, usize) {
+    let n = ((2*i+1)*src).saturating_sub(dst);
+    let lo = n / (2*dst);
+    (lo, (lo+1).min(src-1), n % (2*dst))
+}
+
+impl Image {
+    fn linear(&self, x: usize, y: usize, w: usize, h: usize) -> Color {
+        let (x0, x1, dx) = axis(x, self.w, w);
+        let (y0, y1, dy) = axis(y, self.h, h);
+        let a = 2*w-dx;
+        let b = 2*h-dy;
+        let weights = [a*b, dx*b, a*dy, dx*dy];
+        let samples = [self.at(y0*self.w+x0), self.at(y0*self.w+x1),
+                       self.at(y1*self.w+x0), self.at(y1*self.w+x1)];
+        let mut sum = [0usize; 4];
+        for i in 0..4 {
+            let weight = weights[i] * samples[i][3] as usize;
+            sum[3] += weight;
+            for k in 0..3 { sum[k] += weight * samples[i][k] as usize; }
+        }
+        let mut p = [0u8; 4];
+        if sum[3] > 0 {
+            for k in 0..3 { p[k] = ((sum[k]+sum[3]/2)/sum[3]) as u8; }
+            p[3] = ((sum[3]+2*w*h)/(4*w*h)) as u8;
+        }
+        p
+    }
+
+    pub fn resize(&self, w: usize, h: usize, method: Sampling) -> Result<Image, Error> {
+        size(w, h, self.c)?;
+        if w == self.w && h == self.h { return Ok(self.clone()); }
+        let mut out = Image::new(w, h, self.c)?;
+        for y in 0..h {
+            for x in 0..w {
+                let p = match method {
+                    Sampling::Nearest => {
+                        let u = (2*x+1)*self.w/(2*w);
+                        let v = (2*y+1)*self.h/(2*h);
+                        self.at(v*self.w+u)
+                    }
+                    Sampling::Bilinear => self.linear(x, y, w, h),
+                };
+                out.put(y*w+x, p);
+            }
+        }
+        Ok(out)
+    }
+
+    pub fn fit(&self, w: usize, h: usize, enlarge: bool) -> Result<Image, Error> {
+        if w == 0 || h == 0 || w > 16384 || h > 16384 { return Err("invalid bounding box"); }
+        if !enlarge && self.w <= w && self.h <= h { return Ok(self.clone()); }
+        let (nw, nh) = if w*self.h <= h*self.w {
+            (w, ((w*self.h+self.w/2)/self.w).max(1))
+        } else {
+            (((h*self.w+self.h/2)/self.h).max(1), h)
+        };
+        self.resize(nw, nh, Sampling::Bilinear)
+    }
+
+    pub fn crop(&self, x: usize, y: usize, w: usize, h: usize) -> Result<Image, Error> {
+        if x >= self.w || y >= self.h || w > self.w-x || h > self.h-y {
+            return Err("crop outside image");
+        }
+        let mut out = Image::new(w, h, self.c)?;
+        let n = w*self.c;
+        for row in 0..h {
+            let pos = ((row+y)*self.w+x)*self.c;
+            out.data[row*n..row*n+n].copy_from_slice(&self.data[pos..pos+n]);
+        }
+        Ok(out)
+    }
+
+    pub fn pad(&self, n: usize, p: Color) -> Result<Image, Error> {
+        if n > 8192 { return Err("padding exceeds limit"); }
+        let w = self.w + 2*n;
+        let mut out = Image::solid(w, self.h+2*n, self.c, p)?;
+        let line = self.w*self.c;
+        for y in 0..self.h {
+            let pos = ((y+n)*w+n)*self.c;
+            out.data[pos..pos+line].copy_from_slice(&self.data[y*line..y*line+line]);
+        }
+        Ok(out)
+    }
+
+    pub fn rotate(&self, deg: usize) -> Result<Image, Error> {
+        let (w,h) = match deg {
+            90 | 270 => (self.h, self.w),
+            180 => (self.w, self.h),
+            _ => return Err("rotation must be 90, 180 or 270"),
+        };
+        let mut out = Image::new(w, h, self.c)?;
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let j = match deg {
+                    90 => x*w+(w-1-y),
+                    180 => (h-1-y)*w+(w-1-x),
+                    _ => (h-1-x)*w+y,
+                };
+                out.put(j, self.at(y*self.w+x));
+            }
+        }
+        Ok(out)
+    }
+
+    pub fn flip(&mut self, horizontal: bool) {
+        let w = if horizontal { self.w/2 } else { self.w };
+        let h = if horizontal { self.h } else { self.h/2 };
+        for y in 0..h {
+            for x in 0..w {
+                let i = y*self.w+x;
+                let j = if horizontal { y*self.w+kernels::reflect(x, self.w) }
+                        else { kernels::reflect(y, self.h)*self.w+x };
+                for k in 0..self.c { self.data.swap(i*self.c+k, j*self.c+k); }
+            }
+        }
+    }
+}

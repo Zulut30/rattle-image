@@ -1,0 +1,147 @@
+//! Non-interlaced, 8-bit PNG. The zlib stream is handled by Rattle's zip example.
+use raster::{Error, Image, size};
+
+fn checksum(bytes: &[u8]) -> u32 {
+    let mut table = [0u32; 256];
+    for i in 0..256 {
+        let mut a = i as u32;
+        for _ in 0..8 {
+            a = (a >> 1) ^ if a & 1 == 1 { 0xedb88320 } else { 0 };
+        }
+        table[i] = a;
+    }
+    let mut a = 0xffffffffu32;
+    for &b in bytes { a = (a >> 8) ^ table[((a as u8) ^ b) as usize]; }
+    !a
+}
+
+fn chunk(out: &mut Vec<u8>, name: &[u8], data: &[u8]) {
+    out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+    let start = out.len();
+    out.extend_from_slice(name);
+    out.extend_from_slice(data);
+    let crc = checksum(&out[start..]);
+    out.extend_from_slice(&crc.to_be_bytes());
+}
+
+fn pack(data: &[u8]) -> Result<Vec<u8>, Error> {
+    if data.len() > 68000000 { return Err("PNG stream too large"); }
+    let n = zip::compress_bound(data.len());
+    let mut out = vec![0u8; n];
+    let len = zip::compress(data, 4, &mut out);
+    out.truncate(len);
+    Ok(out)
+}
+
+pub fn encode(image: &Image) -> Result<Vec<u8>, Error> {
+    let w = image.width();
+    let h = image.height();
+    let c = image.channels();
+    let mut out = vec![137u8,80,78,71,13,10,26,10];
+    let mut head = Vec::new();
+    head.extend_from_slice(&(w as u32).to_be_bytes());
+    head.extend_from_slice(&(h as u32).to_be_bytes());
+    let kind = match c { 1 => 0, 3 => 2, _ => 6 };
+    head.extend_from_slice(&[8,kind,0,0,0]);
+    chunk(&mut out, b"IHDR", &head);
+    let line = w*c;
+    let data = image.bytes();
+    let mut filtered = Vec::with_capacity((line+1)*h);
+    for y in 0..h {
+        filtered.push(1);
+        for x in 0..line {
+            let i = y*line+x;
+            let left = if x < c { 0 } else { data[i-c] };
+            filtered.push(data[i].wrapping_sub(left));
+        }
+    }
+    chunk(&mut out, b"IDAT", &pack(&filtered)?);
+    chunk(&mut out, b"IEND", &[]);
+    Ok(out)
+}
+
+fn word(b: &[u8], at: usize) -> u32 {
+    u32::from_be_bytes([b[at], b[at+1], b[at+2], b[at+3]])
+}
+
+fn predict(mode: u8, a: u8, b: u8, c: u8) -> u8 {
+    match mode {
+        0 => 0,
+        1 => a,
+        2 => b,
+        3 => ((a as usize + b as usize)/2) as u8,
+        _ => {
+            let p = a as i32 + b as i32 - c as i32;
+            let da = (p-a as i32).abs();
+            let db = (p-b as i32).abs();
+            let dc = (p-c as i32).abs();
+            if da <= db && da <= dc { a } else if db <= dc { b } else { c }
+        }
+    }
+}
+
+fn rows(w: usize, h: usize, c: usize, data: &[u8]) -> Result<Image, Error> {
+    let n = size(w,h,c)?;
+    let line = w*c;
+    let mut input = vec![0u8; n+h];
+    let len = zip::decompress(data, &mut input).map_err(|_| "invalid zlib stream")?;
+    if len != n+h { return Err("incorrect scanline length"); }
+    let mut out = vec![0u8; n];
+    for y in 0..h {
+        let mode = input[y*(line+1)];
+        if mode > 4 { return Err("unknown PNG predictor"); }
+        for x in 0..line {
+            let i = y*line+x;
+            let a = if x < c { 0 } else { out[i-c] };
+            let b = if y == 0 { 0 } else { out[i-line] };
+            let d = if x < c || y == 0 { 0 } else { out[i-line-c] };
+            out[i] = input[i+y+1].wrapping_add(predict(mode, a, b, d));
+        }
+    }
+    Image::from_bytes(w,h,c,out)
+}
+
+pub fn decode(bytes: &[u8]) -> Result<Image, Error> {
+    if bytes.len() > 83886080 || !bytes.starts_with(&[137,80,78,71,13,10,26,10]) {
+        return Err("invalid or oversized PNG");
+    }
+    let mut at = 8;
+    let mut w = 0;
+    let mut h = 0;
+    let mut c = 0;
+    let mut data = Vec::new();
+    let mut seen = false;
+    let mut finished = false;
+    while bytes.len()-at >= 12 {
+        let n = word(bytes,at) as usize;
+        if n > bytes.len()-at-12 { return Err("truncated PNG chunk"); }
+        let name = &bytes[at+4..at+8];
+        let end = at+8+n;
+        let payload = &bytes[at+8..end];
+        if checksum(&bytes[at+4..end]) != word(bytes,end) { return Err("PNG CRC mismatch"); }
+        at = end+4;
+        if c == 0 {
+            if name != b"IHDR" || n != 13 { return Err("invalid IHDR"); }
+            w = word(payload,0) as usize;
+            h = word(payload,4) as usize;
+            c = match payload[9] { 0 => 1, 2 => 3, 6 => 4, _ => return Err("unsupported PNG color type") };
+            size(w,h,c)?;
+            if payload[8] != 8 || payload[10] != 0 || payload[11] != 0 || payload[12] != 0 {
+                return Err("expected non-interlaced PNG8");
+            }
+        } else if name == b"IDAT" {
+            if finished { return Err("non-contiguous IDAT"); }
+            data.extend_from_slice(payload);
+            seen = true;
+        } else if name == b"IEND" {
+            if !seen || n != 0 || at != bytes.len() { return Err("invalid PNG end"); }
+            return rows(w,h,c,&data);
+        } else {
+            if name[0] & 32 == 0 || name == b"tRNS" || name == b"acTL" {
+                return Err("unsupported PNG chunk");
+            }
+            if seen { finished = true; }
+        }
+    }
+    Err("incomplete PNG")
+}

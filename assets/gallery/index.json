@@ -1,0 +1,39 @@
+{
+  "operations": {
+    "pixelate": "--pixelate 8",
+    "sobel": "--sobel",
+    "dither": "--effect dither",
+    "ascii": "--effect ascii",
+    "gameboy": "--effect gameboy",
+    "duotone": "--effect duotone",
+    "shift": "--shift 9",
+    "blur": "--blur 5",
+    "sharpen": "--sharpen",
+    "invert": "--invert",
+    "sepia": "--sepia",
+    "grayscale": "--grayscale",
+    "brightness": "--brightness 35",
+    "contrast": "--contrast 140",
+    "threshold": "--threshold 110",
+    "saturation": "--saturation 160",
+    "opacity": "--opacity 50",
+    "posterize": "--posterize 4",
+    "flip-h": "--flip h",
+    "flip-v": "--flip v",
+    "rotate90": "--rotate 90",
+    "rotate180": "--rotate 180",
+    "rotate270": "--rotate 270",
+    "pad": "--pad 32",
+    "crop": "--crop 200,32,320,180",
+    "nearest": "--nearest 240x135",
+    "bilinear": "--resize 240x135",
+    "fit": "--fit 720x720",
+    "thumbnail": "--thumbnail 160x160",
+    "scramble": "--scramble"
+  },
+  "comparisons": {
+    "summit": "Pixel Difference: 0",
+    "harbor": "Pixel Difference: 0",
+    "fullHD": "Pixel Difference: 0"
+  }
+}

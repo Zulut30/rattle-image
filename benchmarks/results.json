@@ -1,0 +1,830 @@
+{
+  "os": "Linux-6.8.0-117-generic-aarch64-with-glibc2.39",
+  "python": "3.12.3",
+  "cpu": "Apple M4, 6 vCPU, host 16 GiB",
+  "memory_kib": 8113144,
+  "engine": "QEMU user 10.0.13 x86-64 on Colima arm64; shared VM under build load",
+  "compiler": "Rattle 3237c1496 -O3",
+  "threads": 1,
+  "build": "scripts/dev.sh -O3, no program verdict",
+  "sha256": "28bc8c039df7de30c043914c6ad9a4a95318563b6a2b8250e9af12907c271a53",
+  "rounds": 3,
+  "measurements": [
+    {
+      "shape": "512x512",
+      "op": "grayscale",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 1218680,
+          "decode": 1101019,
+          "transform": 13274895,
+          "encode": 94453,
+          "write": 496262,
+          "peak_kib": 12264
+        },
+        {
+          "read": 1838144,
+          "decode": 1593615,
+          "transform": 13371807,
+          "encode": 91161,
+          "write": 676253,
+          "peak_kib": 12264
+        },
+        {
+          "read": 1176432,
+          "decode": 1056314,
+          "transform": 13205524,
+          "encode": 96911,
+          "write": 635005,
+          "peak_kib": 12264
+        }
+      ],
+      "median_ms": 13.275,
+      "mp_s": 19.747,
+      "median_peak_kib": 12264
+    },
+    {
+      "shape": "512x512",
+      "op": "invert",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 1180765,
+          "decode": 1075979,
+          "transform": 2308866,
+          "encode": 88953,
+          "write": 545135,
+          "peak_kib": 12260
+        },
+        {
+          "read": 1178931,
+          "decode": 1086645,
+          "transform": 2243245,
+          "encode": 87912,
+          "write": 543802,
+          "peak_kib": 12264
+        },
+        {
+          "read": 1215096,
+          "decode": 1573658,
+          "transform": 2342030,
+          "encode": 92953,
+          "write": 562009,
+          "peak_kib": 12260
+        }
+      ],
+      "median_ms": 2.309,
+      "mp_s": 113.538,
+      "median_peak_kib": 12260
+    },
+    {
+      "shape": "512x512",
+      "op": "resize",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 1280592,
+          "decode": 1324757,
+          "transform": 16007569,
+          "encode": 90870,
+          "write": 500845,
+          "peak_kib": 12520
+        },
+        {
+          "read": 1197597,
+          "decode": 1082478,
+          "transform": 15901867,
+          "encode": 87245,
+          "write": 380644,
+          "peak_kib": 12520
+        },
+        {
+          "read": 1175098,
+          "decode": 1135225,
+          "transform": 15719086,
+          "encode": 115202,
+          "write": 385895,
+          "peak_kib": 12520
+        }
+      ],
+      "median_ms": 15.902,
+      "mp_s": 16.485,
+      "median_peak_kib": 12520
+    },
+    {
+      "shape": "512x512",
+      "op": "rotate",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 1334047,
+          "decode": 1465540,
+          "transform": 9040141,
+          "encode": 96494,
+          "write": 951111,
+          "peak_kib": 12260
+        },
+        {
+          "read": 1154933,
+          "decode": 1091270,
+          "transform": 7997035,
+          "encode": 85329,
+          "write": 565592,
+          "peak_kib": 12264
+        },
+        {
+          "read": 1177182,
+          "decode": 1062563,
+          "transform": 8241063,
+          "encode": 91245,
+          "write": 557051,
+          "peak_kib": 12260
+        }
+      ],
+      "median_ms": 8.241,
+      "mp_s": 31.809,
+      "median_peak_kib": 12260
+    },
+    {
+      "shape": "512x512",
+      "op": "blur",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 1193514,
+          "decode": 1101061,
+          "transform": 35748464,
+          "encode": 97203,
+          "write": 658462,
+          "peak_kib": 12260
+        },
+        {
+          "read": 1207055,
+          "decode": 1077604,
+          "transform": 35224703,
+          "encode": 104910,
+          "write": 599298,
+          "peak_kib": 12264
+        },
+        {
+          "read": 1183932,
+          "decode": 1090520,
+          "transform": 35419817,
+          "encode": 92786,
+          "write": 654712,
+          "peak_kib": 12260
+        }
+      ],
+      "median_ms": 35.42,
+      "mp_s": 7.401,
+      "median_peak_kib": 12260
+    },
+    {
+      "shape": "512x512",
+      "op": "pixelate",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 1176015,
+          "decode": 1099603,
+          "transform": 9396079,
+          "encode": 97661,
+          "write": 581133,
+          "peak_kib": 12260
+        },
+        {
+          "read": 1178765,
+          "decode": 1079104,
+          "transform": 9382955,
+          "encode": 96619,
+          "write": 667461,
+          "peak_kib": 12264
+        },
+        {
+          "read": 1165974,
+          "decode": 1138225,
+          "transform": 9454075,
+          "encode": 120493,
+          "write": 722542,
+          "peak_kib": 12264
+        }
+      ],
+      "median_ms": 9.396,
+      "mp_s": 27.899,
+      "median_peak_kib": 12264
+    },
+    {
+      "shape": "512x512",
+      "op": "encode",
+      "stage": "encode",
+      "samples_ns": [
+        {
+          "read": 1479414,
+          "decode": 1501079,
+          "transform": 63913,
+          "encode": 25358110,
+          "write": 337606,
+          "peak_kib": 13032
+        },
+        {
+          "read": 1208013,
+          "decode": 1073187,
+          "transform": 41664,
+          "encode": 24758435,
+          "write": 352771,
+          "peak_kib": 13032
+        },
+        {
+          "read": 1751606,
+          "decode": 1445416,
+          "transform": 47789,
+          "encode": 30627386,
+          "write": 436974,
+          "peak_kib": 13032
+        }
+      ],
+      "median_ms": 25.358,
+      "mp_s": 10.338,
+      "median_peak_kib": 13032
+    },
+    {
+      "shape": "512x512",
+      "op": "decode",
+      "stage": "decode",
+      "samples_ns": [
+        {
+          "read": 1030440,
+          "decode": 23756455,
+          "transform": 60163,
+          "encode": 95702,
+          "write": 718084,
+          "peak_kib": 12392
+        },
+        {
+          "read": 1031315,
+          "decode": 24510624,
+          "transform": 49414,
+          "encode": 99828,
+          "write": 737416,
+          "peak_kib": 12392
+        },
+        {
+          "read": 1041940,
+          "decode": 23909534,
+          "transform": 48122,
+          "encode": 96744,
+          "write": 690460,
+          "peak_kib": 12392
+        }
+      ],
+      "median_ms": 23.91,
+      "mp_s": 10.964,
+      "median_peak_kib": 12392
+    },
+    {
+      "shape": "1920x1080",
+      "op": "grayscale",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 3633415,
+          "decode": 5065124,
+          "transform": 114185103,
+          "encode": 105661,
+          "write": 4647772,
+          "peak_kib": 22884
+        },
+        {
+          "read": 3082322,
+          "decode": 4804514,
+          "transform": 113890954,
+          "encode": 99328,
+          "write": 4496532,
+          "peak_kib": 22884
+        },
+        {
+          "read": 4089514,
+          "decode": 5513223,
+          "transform": 117504661,
+          "encode": 127284,
+          "write": 3768241,
+          "peak_kib": 22888
+        }
+      ],
+      "median_ms": 114.185,
+      "mp_s": 18.16,
+      "median_peak_kib": 22884
+    },
+    {
+      "shape": "1920x1080",
+      "op": "invert",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 3429385,
+          "decode": 4672313,
+          "transform": 17958837,
+          "encode": 110368,
+          "write": 3101445,
+          "peak_kib": 22888
+        },
+        {
+          "read": 3653413,
+          "decode": 5607300,
+          "transform": 18476972,
+          "encode": 108702,
+          "write": 3048991,
+          "peak_kib": 22888
+        },
+        {
+          "read": 2893916,
+          "decode": 3943772,
+          "transform": 16134316,
+          "encode": 93869,
+          "write": 2831753,
+          "peak_kib": 22888
+        }
+      ],
+      "median_ms": 17.959,
+      "mp_s": 115.464,
+      "median_peak_kib": 22888
+    },
+    {
+      "shape": "1920x1080",
+      "op": "resize",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 2723426,
+          "decode": 3891692,
+          "transform": 115717015,
+          "encode": 90286,
+          "write": 1291634,
+          "peak_kib": 24424
+        },
+        {
+          "read": 3141069,
+          "decode": 4017976,
+          "transform": 116708261,
+          "encode": 87703,
+          "write": 1070646,
+          "peak_kib": 24424
+        },
+        {
+          "read": 3269562,
+          "decode": 4493700,
+          "transform": 117048971,
+          "encode": 90453,
+          "write": 993359,
+          "peak_kib": 24420
+        }
+      ],
+      "median_ms": 116.708,
+      "mp_s": 17.767,
+      "median_peak_kib": 24424
+    },
+    {
+      "shape": "1920x1080",
+      "op": "rotate",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 2800130,
+          "decode": 4418621,
+          "transform": 73552849,
+          "encode": 87828,
+          "write": 2944872,
+          "peak_kib": 22888
+        },
+        {
+          "read": 2896750,
+          "decode": 4015435,
+          "transform": 73295448,
+          "encode": 89453,
+          "write": 2842336,
+          "peak_kib": 22888
+        },
+        {
+          "read": 3258271,
+          "decode": 4669690,
+          "transform": 86342947,
+          "encode": 90954,
+          "write": 3267604,
+          "peak_kib": 22888
+        }
+      ],
+      "median_ms": 73.553,
+      "mp_s": 28.192,
+      "median_peak_kib": 22888
+    },
+    {
+      "shape": "1920x1080",
+      "op": "blur",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 2882959,
+          "decode": 4118180,
+          "transform": 270605090,
+          "encode": 90745,
+          "write": 3135112,
+          "peak_kib": 23016
+        },
+        {
+          "read": 3157235,
+          "decode": 4258297,
+          "transform": 259009018,
+          "encode": 89953,
+          "write": 2795756,
+          "peak_kib": 23016
+        },
+        {
+          "read": 2764633,
+          "decode": 3837863,
+          "transform": 257614410,
+          "encode": 92494,
+          "write": 3494383,
+          "peak_kib": 22888
+        }
+      ],
+      "median_ms": 259.009,
+      "mp_s": 8.006,
+      "median_peak_kib": 23016
+    },
+    {
+      "shape": "1920x1080",
+      "op": "pixelate",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 2696387,
+          "decode": 3714204,
+          "transform": 66986705,
+          "encode": 108410,
+          "write": 3619210,
+          "peak_kib": 22884
+        },
+        {
+          "read": 2668472,
+          "decode": 3701163,
+          "transform": 68814600,
+          "encode": 109368,
+          "write": 3089823,
+          "peak_kib": 22884
+        },
+        {
+          "read": 2770508,
+          "decode": 3921400,
+          "transform": 70413342,
+          "encode": 101994,
+          "write": 2969913,
+          "peak_kib": 22888
+        }
+      ],
+      "median_ms": 68.815,
+      "mp_s": 30.133,
+      "median_peak_kib": 22884
+    },
+    {
+      "shape": "1920x1080",
+      "op": "encode",
+      "stage": "encode",
+      "samples_ns": [
+        {
+          "read": 2642890,
+          "decode": 4399331,
+          "transform": 46081,
+          "encode": 114789175,
+          "write": 433558,
+          "peak_kib": 23784
+        },
+        {
+          "read": 2536604,
+          "decode": 3806823,
+          "transform": 39956,
+          "encode": 113998886,
+          "write": 341564,
+          "peak_kib": 23784
+        },
+        {
+          "read": 2895375,
+          "decode": 4031603,
+          "transform": 43622,
+          "encode": 117654469,
+          "write": 352604,
+          "peak_kib": 23780
+        }
+      ],
+      "median_ms": 114.789,
+      "mp_s": 18.064,
+      "median_peak_kib": 23784
+    },
+    {
+      "shape": "1920x1080",
+      "op": "decode",
+      "stage": "decode",
+      "samples_ns": [
+        {
+          "read": 962778,
+          "decode": 140033220,
+          "transform": 43247,
+          "encode": 94661,
+          "write": 3421763,
+          "peak_kib": 23016
+        },
+        {
+          "read": 938197,
+          "decode": 137092144,
+          "transform": 42581,
+          "encode": 94578,
+          "write": 3333852,
+          "peak_kib": 23016
+        },
+        {
+          "read": 929614,
+          "decode": 137309048,
+          "transform": 41456,
+          "encode": 90620,
+          "write": 3368683,
+          "peak_kib": 23016
+        }
+      ],
+      "median_ms": 137.309,
+      "mp_s": 15.102,
+      "median_peak_kib": 23016
+    },
+    {
+      "shape": "3840x2160",
+      "op": "grayscale",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 11387393,
+          "decode": 13646556,
+          "transform": 445241855,
+          "encode": 109203,
+          "write": 11224030,
+          "peak_kib": 59368
+        },
+        {
+          "read": 8688174,
+          "decode": 14651877,
+          "transform": 428303706,
+          "encode": 110952,
+          "write": 12013152,
+          "peak_kib": 59368
+        },
+        {
+          "read": 10102510,
+          "decode": 13588146,
+          "transform": 456139729,
+          "encode": 137992,
+          "write": 14199532,
+          "peak_kib": 59160
+        }
+      ],
+      "median_ms": 445.242,
+      "mp_s": 18.629,
+      "median_peak_kib": 59368
+    },
+    {
+      "shape": "3840x2160",
+      "op": "invert",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 11406981,
+          "decode": 17302357,
+          "transform": 71594126,
+          "encode": 139575,
+          "write": 15574829,
+          "peak_kib": 59376
+        },
+        {
+          "read": 9286142,
+          "decode": 15853480,
+          "transform": 69014813,
+          "encode": 132575,
+          "write": 11778252,
+          "peak_kib": 59368
+        },
+        {
+          "read": 8339113,
+          "decode": 13810596,
+          "transform": 66466582,
+          "encode": 96703,
+          "write": 10718270,
+          "peak_kib": 59364
+        }
+      ],
+      "median_ms": 69.015,
+      "mp_s": 120.183,
+      "median_peak_kib": 59368
+    },
+    {
+      "shape": "3840x2160",
+      "op": "resize",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 8361778,
+          "decode": 13899548,
+          "transform": 525480632,
+          "encode": 110202,
+          "write": 5384322,
+          "peak_kib": 65384
+        },
+        {
+          "read": 12071613,
+          "decode": 15487089,
+          "transform": 840252440,
+          "encode": 174699,
+          "write": 10813228,
+          "peak_kib": 65324
+        },
+        {
+          "read": 23568558,
+          "decode": 31086846,
+          "transform": 1094674670,
+          "encode": 120160,
+          "write": 4312760,
+          "peak_kib": 65128
+        }
+      ],
+      "median_ms": 840.252,
+      "mp_s": 9.871,
+      "median_peak_kib": 65324
+    },
+    {
+      "shape": "3840x2160",
+      "op": "rotate",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 9327065,
+          "decode": 14875381,
+          "transform": 540831587,
+          "encode": 100828,
+          "write": 16220056,
+          "peak_kib": 59368
+        },
+        {
+          "read": 11001139,
+          "decode": 14715561,
+          "transform": 563510229,
+          "encode": 95787,
+          "write": 18353943,
+          "peak_kib": 59364
+        },
+        {
+          "read": 10216101,
+          "decode": 17574402,
+          "transform": 792958442,
+          "encode": 104452,
+          "write": 13085613,
+          "peak_kib": 59368
+        }
+      ],
+      "median_ms": 563.51,
+      "mp_s": 14.719,
+      "median_peak_kib": 59368
+    },
+    {
+      "shape": "3840x2160",
+      "op": "blur",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 12801754,
+          "decode": 23725152,
+          "transform": 1112738428,
+          "encode": 107327,
+          "write": 14965097,
+          "peak_kib": 59496
+        },
+        {
+          "read": 14449708,
+          "decode": 14929807,
+          "transform": 1093904927,
+          "encode": 91745,
+          "write": 17340971,
+          "peak_kib": 59368
+        },
+        {
+          "read": 8995926,
+          "decode": 13360229,
+          "transform": 1054473276,
+          "encode": 89371,
+          "write": 15581779,
+          "peak_kib": 59496
+        }
+      ],
+      "median_ms": 1093.905,
+      "mp_s": 7.582,
+      "median_peak_kib": 59496
+    },
+    {
+      "shape": "3840x2160",
+      "op": "pixelate",
+      "stage": "transform",
+      "samples_ns": [
+        {
+          "read": 10990696,
+          "decode": 13025418,
+          "transform": 268476444,
+          "encode": 108620,
+          "write": 10986073,
+          "peak_kib": 59368
+        },
+        {
+          "read": 7598090,
+          "decode": 12740520,
+          "transform": 269095887,
+          "encode": 98661,
+          "write": 10459477,
+          "peak_kib": 59364
+        },
+        {
+          "read": 7671585,
+          "decode": 14206941,
+          "transform": 266085133,
+          "encode": 97079,
+          "write": 10361816,
+          "peak_kib": 59368
+        }
+      ],
+      "median_ms": 268.476,
+      "mp_s": 30.894,
+      "median_peak_kib": 59368
+    },
+    {
+      "shape": "3840x2160",
+      "op": "encode",
+      "stage": "encode",
+      "samples_ns": [
+        {
+          "read": 8976640,
+          "decode": 13160164,
+          "transform": 37832,
+          "encode": 422809163,
+          "write": 481724,
+          "peak_kib": 60432
+        },
+        {
+          "read": 7792373,
+          "decode": 12738399,
+          "transform": 45539,
+          "encode": 505860030,
+          "write": 602385,
+          "peak_kib": 60516
+        },
+        {
+          "read": 9896885,
+          "decode": 16615899,
+          "transform": 278027,
+          "encode": 1187412460,
+          "write": 634675,
+          "peak_kib": 60428
+        }
+      ],
+      "median_ms": 505.86,
+      "mp_s": 16.397,
+      "median_peak_kib": 60432
+    },
+    {
+      "shape": "3840x2160",
+      "op": "decode",
+      "stage": "decode",
+      "samples_ns": [
+        {
+          "read": 1282682,
+          "decode": 1189537091,
+          "transform": 63496,
+          "encode": 128160,
+          "write": 72349337,
+          "peak_kib": 59496
+        },
+        {
+          "read": 1487671,
+          "decode": 1706047013,
+          "transform": 46706,
+          "encode": 102328,
+          "write": 53189796,
+          "peak_kib": 59492
+        },
+        {
+          "read": 1125025,
+          "decode": 865609650,
+          "transform": 56080,
+          "encode": 132410,
+          "write": 30250423,
+          "peak_kib": 59616
+        }
+      ],
+      "median_ms": 1189.537,
+      "mp_s": 6.973,
+      "median_peak_kib": 59496
+    }
+  ]
+}

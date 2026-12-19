@@ -1,0 +1,15 @@
+bazel-*
+.DS_Store
+.venv/
+__pycache__/
+node_modules/
+dist/
+*.tmp
+.cache/
+*.antt-cache
+output/
+.playwright-cli/
+# The local campaign contains unpublished copy and account-specific drafts.
+marketing/*
+!marketing/README.md
+!marketing/launch-checklist.md

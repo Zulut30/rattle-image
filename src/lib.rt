@@ -1,0 +1,108 @@
+//! Packed, straight-alpha rasters. All dimensions are measured in pixels.
+#![targets("x86_64-linux")]
+#![dialect(Rust)]
+
+pub type Error = &'static str;
+pub type Color = [u8; 4];
+#[derive(Clone, Copy)]
+pub struct Pixel {
+    pub x: usize,
+    pub y: usize,
+    pub color: Color,
+}
+
+#[derive(Clone)]
+pub struct Image {
+    w: usize,
+    h: usize,
+    c: usize,
+    data: Vec<u8>,
+}
+
+pub fn size(w: usize, h: usize, c: usize) -> Result<usize, Error> {
+    if c != 1 && c != 3 && c != 4 { return Err("expected 1, 3 or 4 channels"); }
+    kernels::layout(w,h,c).ok_or("dimensions must be 1..16384 with at most 16777216 pixels")
+}
+
+pub fn luma(p: Color) -> u8 {
+    ((299 * p[0] as usize + 587 * p[1] as usize + 114 * p[2] as usize + 500) / 1000) as u8
+}
+
+impl Image {
+    pub fn from_bytes(w: usize, h: usize, c: usize, data: Vec<u8>) -> Result<Image, Error> {
+        if size(w, h, c)? != data.len() { return Err("incorrect pixel buffer length"); }
+        Ok(Image { w, h, c, data })
+    }
+
+    pub fn new(w: usize, h: usize, c: usize) -> Result<Image, Error> {
+        Ok(Image { w, h, c, data: vec![0u8; size(w, h, c)?] })
+    }
+
+    pub fn solid(w: usize, h: usize, c: usize, color: Color) -> Result<Image, Error> {
+        let mut img = Image::new(w, h, c)?;
+        for i in 0..w*h { img.put(i, color); }
+        Ok(img)
+    }
+
+    pub fn width(&self) -> usize { self.w }
+    pub fn height(&self) -> usize { self.h }
+    pub fn channels(&self) -> usize { self.c }
+    pub fn bytes(&self) -> &[u8] { &self.data }
+    pub fn into_bytes(self) -> Vec<u8> { self.data }
+
+    pub fn get(&self, x: usize, y: usize) -> Option<Pixel> {
+        let i = kernels::offset(x, y, self.w, self.h, self.c)?;
+        Some(Pixel { x, y, color: self.at(i / self.c) })
+    }
+
+    pub fn set(&mut self, p: Pixel) -> Result<(), Error> {
+        let i = kernels::offset(p.x, p.y, self.w, self.h, self.c).ok_or("pixel outside image")?;
+        self.put(i / self.c, p.color);
+        Ok(())
+    }
+
+    fn at(&self, i: usize) -> Color {
+        let k = self.c * i;
+        let r = self.data[k];
+        if self.c == 1 { return [r, r, r, 255]; }
+        [r, self.data[k+1], self.data[k+2], if self.c == 4 { self.data[k+3] } else { 255 }]
+    }
+
+    fn put(&mut self, i: usize, p: Color) {
+        let k = self.c * i;
+        if self.c == 1 { self.data[k] = luma(p); }
+        else {
+            self.data[k] = p[0];
+            self.data[k+1] = p[1];
+            self.data[k+2] = p[2];
+            if self.c == 4 { self.data[k+3] = p[3]; }
+        }
+    }
+
+    pub fn convert(&mut self, c: usize) -> Result<(), Error> {
+        if c != self.c {
+            let mut out = Image::new(self.w, self.h, c)?;
+            for i in 0..self.w*self.h { out.put(i, self.at(i)); }
+            *self = out;
+        }
+        Ok(())
+    }
+
+    pub fn difference(&self, other: &Image) -> Result<usize, Error> {
+        if self.w != other.w || self.h != other.h || self.c != other.c {
+            return Err("different dimensions or channel layout");
+        }
+        let mut count = 0;
+        for i in 0..self.w*self.h {
+            if self.at(i) != other.at(i) { count += 1; }
+        }
+        Ok(count)
+    }
+}
+
+mod geometry;
+pub use geometry::Sampling;
+mod color;
+pub use color::Tone;
+mod scramble;
+mod filters;

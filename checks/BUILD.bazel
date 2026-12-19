@@ -1,0 +1,7 @@
+load(":library.bzl", "library_theorems")
+
+library_theorems(
+    name = "libraries",
+    libraries = ["//kernels", "//:raster", "//codecs"],
+    tags = ["manual"],
+)

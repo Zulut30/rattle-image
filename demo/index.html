@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore precomputed Rattle Image filters, reversible permutations, AnTT proofs and measured timings.">
+  <title>Rattle Image · Filter playground</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="main.js"></script>
+</head>
+<body>
+<header><nav>
+  <a class="brand" href="#top"><img src="logo.svg" alt="" width="42" height="42">Rattle Image</a>
+  <a href="#proofs">Verification</a><a href="#bench">Benchmarks</a>
+  <a href="docs/CLI.html">CLI docs ↗</a><a id="github" href="https://github.com/anthropics/rattle">Rattle on GitHub ↗</a>
+</nav></header>
+<main id="top">
+  <section class="intro">
+    <div><h1>Filter playground<span>.</span></h1>
+    <p>Precomputed by <code>rimg</code> on Linux. Drag the divider to compare pixels.</p></div>
+    <div class="switch" aria-label="Source image" role="group">
+      <button data-scene="summit" aria-pressed="true">Summit</button>
+      <button data-scene="harbor" aria-pressed="false">Harbor</button>
+    </div>
+  </section>
+  <div class="workbench">
+    <div class="canvas">
+      <div class="frame" id="compare">
+        <img id="after" alt="Filtered landscape">
+        <img id="before" alt="Original landscape">
+        <span class="tag">Original</span><span class="tag" id="effect"></span>
+        <div class="line"><i>‹ ›</i></div>
+        <input id="divider" aria-label="Original image percentage" type="range" min="0" max="100" value="44">
+      </div>
+      <div class="command"><code id="command"></code><button id="copy" aria-live="polite">Copy</button></div>
+    </div>
+    <aside><div class="bar"><h2>Filters</h2><span id="count"></span></div>
+      <div id="filters"></div>
+      <div class="bar"><a id="download" download>Save result ↓</a><a href="demo.mp4">Watch film ↗</a></div>
+    </aside>
+  </div>
+  <section class="block" id="round">
+    <small>01 / Reversible pixel scramble</small>
+    <h2>Every pixel returns.</h2>
+    <p>Two cyclic shifts move whole pixels. Reverse the order and subtract the shifts to recover the input.</p>
+    <div class="trip"></div>
+    <div class="command"><code id="verify"></code><strong id="diff"></strong></div>
+  </section>
+  <section class="block" id="proofs">
+    <small>02 / AnTT</small><h2>What has been checked?</h2>
+    <p>Model proofs describe coordinates and values. The complete file pipeline has test coverage. <a href="docs/VERIFICATION.html">Read the proof scope ↗</a></p>
+    <table><thead><tr><th>Property</th><th>Scope</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Size, offset &amp; channel bounds</td><td>Rattle kernels</td><td>Machine-checked</td></tr>
+      <tr><td>Forward and inverse shifts</td><td>Rattle kernels</td><td>Machine-checked</td></tr>
+      <tr><td>Double flip, double invert, four turns</td><td>AnTT model</td><td>Machine-checked</td></tr>
+      <tr><td>Scramble and restore</td><td>AnTT model</td><td>Machine-checked</td></tr>
+      <tr><td>Library theorems and MIR typing</td><td>Against dependency contracts</td><td>Machine-checked</td></tr>
+      <tr><td>RGBA recovery through 4K</td><td>Executable</td><td>Tested</td></tr>
+    </tbody></table>
+  </section>
+  <section class="block" id="bench">
+    <small>03 / Measurements</small><h2>Benchmark notebook.</h2>
+    <p id="context"></p>
+    <label>Input <select id="size" aria-label="Benchmark resolution"></select></label>
+    <table><thead><tr><th>Operation</th><th>Median</th><th>MP/s</th><th>Peak MiB</th></tr></thead><tbody id="results"></tbody></table>
+    <p>Median of three runs. Timing excludes file I/O. Peak memory covers the full process and emulator. <a href="results.json">Raw data ↗</a></p>
+  </section>
+</main>
+<footer><span>Rattle Image · v0.1.0 · MIT</span><span>Independent experiment on a research-preview language.</span></footer>
+</body></html>

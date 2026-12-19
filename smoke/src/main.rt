@@ -1,0 +1,4 @@
+#[unconfined]
+fn main() {
+    println!("Rattle Image: {}", 255u8 - 37);
+}
