@@ -22,26 +22,32 @@ const jpg=mediaSamples.compression.files.find(f=>f.source.endsWith('/panda-2k.pn
 const mb=(n:number)=>(n/1e6).toFixed(2)+' MB';
 const examples:Record<string,Comparison[]>={
     cut:[
-      {key:'whole',label:'Full subject',title:'Keep the scarf.',left:original,right:'whole.png',before:'Source',after:'Automatic',position:58,
-       note:'Two passes combine the strongest region with a wider view. The body and scarf stay in the cutout. Some rocks remain at the bottom.',
-       prompt:'Cut out the whole red panda from assets/gallery/art/panda.png. Show the transparent PNG and its unedited mask.',data:'mask.png',link:'Inspect mask'},
-      {key:'compare',label:'Old vs new',title:'Beyond the head.',left:'salient.png',right:'whole.png',before:'Single pass',after:'Two passes',position:48,
+      {key:'whole',label:'Full subject',title:'Keep the whiskers.',left:original,right:'edited.png',before:'Source',after:'Detail',position:44,
+       note:'IS-Net finds the subject at 1024 px. Rattle follows fine edges at source resolution and reduces background color on translucent strands. No manual mask edits.',
+       prompt:'Cut out the whole red panda from assets/gallery/art/panda.png. Use --subject detail --proof. Show the transparent PNG and its mask.',data:'refined-mask.png',link:'Inspect mask'},
+      {key:'compare',label:'Single pass',title:'Beyond the head.',left:'salient.png',right:'whole.png',before:'Single pass',after:'Two passes',position:48,
        note:'The single pass picked out the face and clasp. Compare it with the full subject at the same scale. Neither mask has manual edits.',
        prompt:'Compare --subject salient with --subject whole on assets/gallery/art/panda.png. Show both masks.',data:'salient.png',link:'Single pass PNG'},
-      {key:'edit',label:'Manual cleanup',title:'Trim the rocks.',left:'whole.png',right:'edited.png',before:'Automatic',after:'Edited',position:35,
-       note:'Hand-placed polygons remove stray scenery around the silhouette. The mask is editable without repainting the original.',
-       prompt:'Inspect the red panda cutout and remove the rocks with --drop-poly on the grayscale mask. Show both results.',data:'refined-mask.png',link:'Edited mask'}
+      {key:'edit',label:'Old vs new',title:'Check the edges.',left:'whole.png',right:'edited.png',before:'Two passes',after:'Detail',position:30,
+       note:'Look below the scarf and along the shoulder. The new automatic mask removes the rocks and keeps the fine whiskers. Both cuts use the same source.',
+       prompt:'Compare --subject whole and --subject detail on assets/gallery/art/panda.png without manual edits.',data:'mask.png',link:'Two-pass mask'},
+      {key:'proof',label:'Dark / light',title:'Check for halos.',left:'dark.png',right:'light.png',before:'Dark',after:'Light',position:56,
+       note:'The same transparent cutout on two solid backgrounds makes leftover color and missing hair easier to spot.',
+       prompt:'Show both --proof backgrounds for the automatic detail cutout of assets/gallery/art/panda.png.',data:'edited.png',link:'Transparent PNG'},
+      {key:'hair',label:'Portrait',title:'Hair and helmet.',left:'astronaut.png',right:'portrait-cut.png',size:portraitSample.size,before:'Source',after:'Detail',position:35,
+       note:'The model keeps the suit and helmet in this portrait of Eileen Collins. Check fine hair against the checkerboard. Photo courtesy of NASA.',
+       prompt:'Cut out assets/gallery/media/astronaut.png with --subject detail --proof and no manual edits.',data:'astronaut.png',link:'Original PNG'}
     ],
     layers:[
       {key:'frame',label:'Frame',title:'Finish the card.',left:'layer.png',right:'framed.png',size:'660x460',before:'Composite',after:'Gold frame',
-       note:'An exact-size RGBA frame sits above the illustration. The transparent opening keeps the art visible.',
+       note:'The RGBA frame sits above the illustration. Clearing hidden RGB in the transparent opening reduced the frame file from 270 KB to 5 KB. Visible pixels stayed identical.',
        prompt:'Place assets/gallery/media/frame.png over assets/gallery/media/layer.png at the original size.',data:'frame.png',link:'Frame PNG'},
       {key:'overlay',label:'Overlay',title:'Build a new scene.',left:'ground.png',right:'layer.png',size:'660x460',before:'Backdrop',after:'Subject',position:26,
        note:'The cutout, outline and glow are composited onto a separate duotone backdrop using straight alpha.',
        prompt:'Overlay assets/gallery/media/glow.png on assets/gallery/media/ground.png at 0,0.',data:'ground.png',link:'Backdrop PNG'},
-      {key:'outline',label:'Outline',title:'Trace the silhouette.',left:'padded.png',right:'outline.png',size:'660x460',before:'Edited cut',after:'4 px outline',
-       note:'A 4 px gold stroke follows the outside of the edited mask. Padding leaves space around the stroke.',
-       prompt:'Use assets/gallery/media/refined-mask.png on assets/gallery/art/panda.png with 30 px padding and --outline 4,255,220,147,255.',data:'padded.png',link:'Padded PNG'},
+      {key:'outline',label:'Outline',title:'Trace the silhouette.',left:'padded.png',right:'outline.png',size:'660x460',before:'Detail cut',after:'4 px outline',
+       note:'A 4 px gold stroke follows the outside of the automatic mask. Padding leaves space around the stroke.',
+       prompt:'Use assets/gallery/media/edited.png with 30 px padding and --outline 4,255,220,147,255.',data:'padded.png',link:'Padded PNG'},
       {key:'glow',label:'Glow',title:'Add a warm halo.',left:'outline.png',right:'glow.png',size:'660x460',before:'Outline',after:'17 px glow',
        note:'The soft orange glow follows the alpha channel behind the outline. The opaque fur stays sharp.',
        prompt:'Add --glow 17,255,113,35,245 behind assets/gallery/media/outline.png.',data:'outline.png',link:'Outline PNG'}
@@ -51,7 +57,7 @@ const examples:Record<string,Comparison[]>={
        note:'The box comes from a local YuNet pass. The center is a suggested crop focus. Photo of Eileen Collins courtesy of NASA.',
        prompt:'Inspect assets/gallery/media/astronaut.png. Show face coordinates and suggest a crop focus.',data:'face.json',link:'Detection JSON'},
       {key:'object',label:'Subject',title:'Locate the focal point.',left:original,right:original,before:'Source',after:'Saliency',boxes:objectSample.object,position:8,
-       note:'The strongest foreground region guides cropping. It covers the head and clasp here. Use the two-pass cutout to recover more of the silhouette.',
+       note:'The strongest foreground region guides cropping. It covers the head and clasp here. Use the detail cutout to recover more of the silhouette.',
        prompt:'Inspect assets/gallery/art/panda.png. Show the main object bounds and suggest focus coordinates.',data:'subject.json',link:'Detection JSON'}
     ],
     ocr:[
@@ -81,8 +87,8 @@ const examples:Record<string,Comparison[]>={
     ],
     compress:[
       ...[false,true].map(detail=>({key:detail?'detail':'web',label:detail?'Eye detail':'2K web',title:'Same dimensions.',left:'gallery/art/panda-2k.png',right:'web.jpg',size:'2048x1365',before:mb(jpg.before)+' PNG',after:mb(jpg.after)+' JPEG',detail,
-        note:'Quality 92 JPEG keeps full 4:4:4 color resolution. This export is lossy. Compare the fur at higher magnification.',
-        prompt:'Optimize assets/gallery/art with --web --quality 92. Keep transparent PNGs lossless and report byte savings.',data:'compression.json',link:'Web report'})),
+        note:'Adaptive quality selected 84 for this 4:4:4 JPEG. This export is lossy. Compare the fur at higher magnification.',
+        prompt:'Optimize assets/gallery/art with --web. Keep transparent PNGs lossless and report byte savings.',data:'compression.json',link:'Web report'})),
       {key:'png',label:'Lossless',title:'Identical pixels.',left:'gallery/art/panda-2k.png',right:'lossless.png',size:'2048x1365',before:'Original PNG',after:'Recompressed PNG',
        note:'The pixel values and metadata match. The encoder tries multiple row filters and keeps the original if no candidate is smaller.',
        prompt:'Losslessly optimize the PNGs in assets/gallery/art. Preserve the originals and return the savings report.',data:'lossless.json',link:'PNG report'}

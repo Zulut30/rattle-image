@@ -13,8 +13,8 @@ fn help() {
     println!("rimg 0.2.0-dev  |  Rattle Image
 rimg INPUT OUTPUT [operations...] [--timings]
 rimg batch INPUT_DIR OUTPUT_DIR [--format png|qoi|pgm|ppm] [operations...]
-rimg analyze INPUT WEIGHTS faces|objects|ocr|line|all [--mask-out FILE.png] [--subject whole|salient] [--script auto|latin|cyrillic]
-rimg web INPUT.png OUTPUT.jpg QUALITY  (50..100, may report keep-png)
+rimg analyze INPUT WEIGHTS faces|objects|text|ocr|line|all [--mask-out FILE.png] [--subject auto|detail|whole|salient] [--script auto|latin|cyrillic]
+rimg web INPUT.png OUTPUT.jpg QUALITY  (auto or 50..100, may report keep-png)
 rimg info INPUT
 rimg verify ORIGINAL RESTORED
 
@@ -26,7 +26,9 @@ Operations run left to right. Output extension selects the encoder.
   --overlay FILE     --at X,Y FILE    --replace-at X,Y FILE    --frame FILE
   --paint R,G,B,A:X,Y;X,Y;X,Y    (quote the whole argument)
   --outline R,R,G,B,A    --glow R,R,G,B,A     --optimize (PNG)
+  --optimize-alpha (standalone PNG, may clear hidden RGB)
   --resize WxH     --nearest WxH   --fit WxH       --thumbnail WxH
+  --refine-mask GRAY.png   --clean-mask GRAY.png   --flatten R,G,B
   --shape circle|ellipse|rounded:R|diamond|hexagon   --mask FILE
   --long-edge N    --lanczos WxH   --cover WxH[@X,Y]  --clarity 0..100
   --crop X,Y,W,H   --pad N         --rotate DEG    --flip h|v
@@ -63,9 +65,17 @@ fn pair(s: &str) -> Result<(usize, usize), Error> {
 }
 
 fn read_file(path: &str) -> Result<Vec<u8>, Error> {
+    read_bounded(path,83886080)
+}
+
+fn read_model(path:&str) -> Result<Vec<u8>,Error> {
+    read_bounded(path,176043680)
+}
+
+fn read_bounded(path:&str,limit:u64) -> Result<Vec<u8>, Error> {
     let mut f = std::fs::File::open(path).map_err(|_| "cannot open input")?;
     let meta = f.metadata().map_err(|_| "cannot stat input")?;
-    if !meta.is_file() || meta.len() > 83886080 { return Err("expected regular file up to 80 MiB"); }
+    if !meta.is_file() || meta.len() > limit { return Err("expected regular file within size limit"); }
     let mut bytes = vec![0u8; meta.len() as usize];
     f.read_exact(&mut bytes).map_err(|_| "cannot read input")?;
     Ok(bytes)
@@ -173,6 +183,19 @@ fn apply(im: &mut Image, op: &str, arg: &str) -> Result<(), Error> {
             }
             im.overlay(&layer,0,0)?;
         }
+        "--flatten" => {
+            let (r,g,b,_)=quad(&format!("{},255",arg))?;
+            if r.max(g).max(b)>255 {return Err("RGB range: 0..255");}
+            let mut ground=Image::solid(im.width(),im.height(),3,[r as u8,g as u8,b as u8,255])?;
+            ground.overlay(im,0,0)?;
+            ground.convert(3)?;
+            *im=ground;
+        }
+        "--refine-mask" | "--clean-mask" => {
+            let template=decode(arg,read_file(arg)?,"")?;
+            if op=="--refine-mask" { *im=im.refine_matte(&template)?; }
+            else {im.clean_mask(&template)?;}
+        }
         "--mask" => {
             let template = decode(arg,read_file(arg)?,"")?;
             im.mask(&template)?;
@@ -257,7 +280,7 @@ fn transform(im: &mut Image, args: &[String], output: &str, batch: bool) -> Resu
             timings = true;
             continue;
         }
-        if matches!(op, "--shape" | "--mask" | "--cutout" | "--canvas" | "--overlay" | "--frame" | "--outline" | "--glow") { masked = true; }
+        if matches!(op, "--shape" | "--mask" | "--clean-mask" | "--cutout" | "--canvas" | "--overlay" | "--frame" | "--outline" | "--glow") { masked = true; }
         let mut arg = "";
         match op {
             "--invert" | "--sepia" | "--grayscale" | "--sobel" | "--sharpen" | "--scramble" | "--restore" => {}
@@ -277,9 +300,9 @@ fn transform(im: &mut Image, args: &[String], output: &str, batch: bool) -> Resu
 }
 
 fn net_test(args: &[String]) -> Result<i32, Error> {
-    let net = raster::vision::Network::load(&read_file(&args[2])?,number(&args[3])?)?;
+    let net = raster::vision::Network::load(&read_model(&args[2])?,number(&args[3])?)?;
     let bytes = read_file(&args[4])?;
-    if bytes.len()>640*640*3 {return Err("reference tensor too large");}
+    if bytes.len()>1024*1024*3 {return Err("reference tensor too large");}
     let mut inputs=Vec::new();
     for x in bytes { inputs.push(x as f32/255.0); }
     let mut bytes=Vec::new();
@@ -293,7 +316,8 @@ fn net_test(args: &[String]) -> Result<i32, Error> {
 }
 
 fn recompress_only(input:&str, output:&str, ops:&[String]) -> bool {
-    input.ends_with(".png") && output.ends_with(".png") && ops.len()==1 && ops[0]=="--optimize"
+    input.ends_with(".png") && output.ends_with(".png") && ops.len()==1 &&
+        (ops[0]=="--optimize" || ops[0]=="--optimize-alpha")
 }
 
 fn execute(args: &[String]) -> Result<i32, Error> {
@@ -305,16 +329,19 @@ fn execute(args: &[String]) -> Result<i32, Error> {
         if args.len()!=5 || !args[2].ends_with(".png") || !args[3].ends_with(".jpg") {
             return Err("expected web INPUT.png OUTPUT.jpg QUALITY");
         }
-        let quality=number(&args[4])?;
-        if quality<50 || quality>100 {return Err("JPEG quality must be 50..100");}
-        if let Some(data)=codecs::png::web_copy(&read_file(&args[2])?,quality)? {
+        let quality=if args[4]=="auto" {None} else {
+            let q=number(&args[4])?;
+            if q<50 || q>100 {return Err("JPEG quality must be auto or 50..100");}
+            Some(q)
+        };
+        if let Some((data,q))=codecs::png::web_copy(&read_file(&args[2])?,quality)? {
             use std::io::Write;
             let mut out=std::fs::File::create_new(args[3].as_str()).map_err(|_|"cannot create JPEG")?;
             if out.write_all(&data).is_err() {
                 let _=std::fs::remove_file(args[3].as_str());
                 return Err("cannot write JPEG");
             }
-            println!("jpeg");
+            if quality.is_none() {println!("jpeg {}",q);} else {println!("jpeg");}
         } else {println!("keep-png");}
         return Ok(0);
     }
@@ -341,8 +368,10 @@ fn execute(args: &[String]) -> Result<i32, Error> {
     if !info && !verify && raw.is_empty() && recompress_only(input,&args[2],&args[i..]) {
         let output=args[2].as_str();
         if output.starts_with("--") || input==output {return Err("use a distinct output path");}
-        let data=codecs::png::recompress(bytes)?;
+        let clear=args[i]=="--optimize-alpha";
+        let (data,n)=codecs::png::recompress_alpha(bytes,clear)?;
         std::fs::write(output,data.as_slice()).map_err(|_|"cannot write output")?;
+        if clear {println!("cleared {}",n);}
         return Ok(0);
     }
     let start = Instant::now();

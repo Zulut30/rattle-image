@@ -15,14 +15,14 @@
     {
       "source": "assets/gallery/art/banner.png",
       "before": 515097,
-      "after": 446690,
-      "saved": 68407
+      "after": 446408,
+      "saved": 68689
     },
     {
       "source": "assets/gallery/art/before.png",
       "before": 41773,
-      "after": 38640,
-      "saved": 3133
+      "after": 36745,
+      "saved": 5028
     },
     {
       "source": "assets/gallery/art/card.png",
@@ -122,7 +122,6 @@
     }
   ],
   "before": 26180271,
-  "after": 23002264,
-  "saved": 3178007,
-  "identical_pixels": true
+  "after": 23000087,
+  "saved": 3180184
 }

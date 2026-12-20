@@ -113,14 +113,14 @@ The check regenerates both neural images and verifies the two 512 × 448 regions
 
 ## Optional vision reference check
 
-The media regression suite exercises layers, lossless PNG, text protection, review IDs, budget reservations and simulated provider responses without model downloads. Follow [model preparation](MEDIA.md#install) for the numerical test. Retain the five original ONNX files in a private folder with the documented names.
+The media regression suite exercises layers, lossless PNG, text protection, review IDs, budget reservations and simulated provider responses without model downloads. Follow [model preparation](MEDIA.md#install) for the numerical test. Retain the six original ONNX files in a private folder with the documented names.
 
 ```sh
 .cache/weights-tools/bin/python -m pip install Pillow
 RIMG=dist/rimg .cache/weights-tools/bin/python tests/vision.py --source /path/to/weights
 ```
 
-The check compares Rattle output tensors with ONNX Runtime on seeded noise and rejects a corrupted copy of each packed model. This measures implementation agreement. Recognition quality requires visual checks on real images.
+The check compares Rattle output tensors with ONNX Runtime on seeded noise and rejects a corrupted copy of each packed model. It also checks the foreground, whiskers and two areas of surrounding scenery on both the original and 2K panda. The numeric comparison measures implementation agreement. Recognition quality requires visual checks on real images.
 
 ## Continuous integration
 

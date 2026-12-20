@@ -16,7 +16,7 @@ python3 scripts/studio.py optimize assets/gallery/art output/optimized
 
 The installer links all three skills into `~/.agents/skills`. If you already use `~/.codex/skills`, add `--directory "$HOME/.codex/skills"` and keep a single installation. Reload Codex if the new entry is missing. Keep the checkout in place. [Removal and troubleshooting](SKILLS.md#troubleshooting-and-removal).
 
-For OCR, automatic cutouts, inspection and covers, prepare the five pinned networks once. Downloading weights contacts the upstream hosts. No user images are read during setup.
+For OCR, automatic cutouts, inspection and covers, prepare the six pinned networks once. Downloading weights contacts the upstream hosts. No user images are read during setup.
 
 ```sh
 python3 -m venv .cache/weights-tools
@@ -25,11 +25,21 @@ python3 -m venv .cache/weights-tools
 python3 scripts/studio.py inspect assets/gallery/art/panda.png output/inspection
 ```
 
-To use pre-downloaded originals, append `--source /path/to/weights` to the preparation command. The directory must contain `face.onnx`, `cut.onnx`, `ch.onnx`, `latin5.onnx` and `cyrillic5.onnx`. See [model sources and digests](../scripts/prepare-vision.py) and [notices](../NOTICE.md). A mismatched digest stops preparation. The converter fixes tensor shapes, packs weights and writes about 25 MB under `.cache/vision`. Only use these trusted files. Python handles setup, job orchestration, reports and the optional external API. Local inference, masking, layout, compositing and codecs run in [Rattle](../src/vision.rt).
+To use pre-downloaded originals, append `--source /path/to/weights` to the preparation command. The directory must contain `face.onnx`, `cut.onnx`, `ch.onnx`, `latin5.onnx`, `cyrillic5.onnx` and `detail.onnx`. See [model sources and digests](../scripts/prepare-vision.py) and [notices](../NOTICE.md). A mismatched digest stops preparation. The converter fixes tensor shapes, packs weights and writes about 201 MB under `.cache/vision`. For a smaller installation use `--light` (25 MB, skips the detailed cutout network). For an existing installation, run `.cache/weights-tools/bin/python scripts/prepare-vision.py --model detail` to add just the 176 MB model. The same option works for a cutout-only installation. Only use these trusted files. Python handles setup, job orchestration, reports and the optional external API. Local inference, masking, layout, compositing and codecs run in [Rattle](../src/vision.rt).
 
 Inputs are regular files up to 80 MiB. Use non-interlaced, 8-bit grayscale, RGB or RGBA PNG, binary PGM or PPM, or QOI. Maximum size is 16,384 px per side and 16,777,216 pixels overall. Folder jobs inspect the top level and skip unsupported extensions. Use a separate input per reviewed correction. A failed file or preset does not cancel the remaining jobs.
 
 ## Ask Codex
+
+```text
+$rattle-media Cut out each character in inbox with --subject detail --proof.
+Keep fur, hair and clothing. Show the unedited results on dark and light backgrounds.
+```
+
+```text
+$rattle-media Optimize a copy of inbox for the web. Use --web --protect-text.
+Keep captions lossless and report the size before and after each conversion.
+```
 
 ```text
 $rattle-media Read all captions from inbox and export CSV with source coordinates.
@@ -65,15 +75,20 @@ Automatic OCR tries Latin and Cyrillic readers for Russian, English and other la
 ## Cutouts and layers
 
 ```sh
+python3 scripts/studio.py cut assets/gallery/art/panda.png output/detail --subject detail --proof
 python3 scripts/studio.py cut art.png output/cut --trim --pad 32 \
   --outline 4,255,190,20,255 --glow 16,255,115,25,220
 python3 scripts/studio.py cut art.png output/manual --mask matte.png
 python3 scripts/art.py background.png output/composite.png --at 80,36 subject.png --frame frame.png
 ```
 
-The default `--subject whole` combines a standard saliency pass with a wider framing and refines the mask using local color boundaries. `--subject salient` uses only the first pass. The original source limits what can be recovered. The process does not invent parts of the character outside the photograph.
+The default `--subject auto` selects `detail` when `detail.rim` is installed. It falls back to `whole` on a light installation. Choose `--subject detail` explicitly to require the larger network. Its 1024 × 1024 IS-Net pass is followed by local color-guided [edge refinement](../src/vision/edges.rt) at the source dimensions. Rattle removes small detached fragments, suppresses uncertain regions along the frame, preserves thin connected strands and reduces color spill on partial edges. On cluttered borders it also checks whether nearby colors recur on the confidently detected subject. This can recover parts of clothing or limbs, but similar colors can leave background fringes. The model runs locally on CPU and can take over a minute per image under emulation. `--subject whole` combines two 320 px saliency passes. `--subject salient` uses only the first pass.
 
-[Inspect the unedited masks](https://zulut30.github.io/rattle-image/?media=compare#media). On this illustration, the first pass selects the head and clasp. The wider view includes the torso and scarf and picks up some rocks. The [manual example](https://zulut30.github.io/rattle-image/?media=edit#media) trims the rocks with source-coordinate polygons. Use at least three vertices, separated by semicolons. The example below removes one patch in the lower right.
+`--proof` adds two solid-background previews to `cut.png` and `mask.png`. Check both for fine strands and halos. The task report lists the actual paths, selected model and `reused_mask`. Repeat a job in the same private output directory to reuse the automatic mask for padding, frames, outline or glow. Reuse depends on the source bytes, model setting, refinement version and mask checksum. A manual `--mask` bypasses reuse. Effects never change the cached mask.
+
+[Inspect the unedited masks](https://zulut30.github.io/rattle-image/?media=compare#media). On this illustration, the first pass selects the head and clasp. The wider view includes the torso and scarf and picks up some rocks. The [detail result](https://zulut30.github.io/rattle-image/?media=edit#media) removes these rocks automatically. Low contrast, transparent objects, separate accessories, very thin hairs and subjects cut by the frame can still be difficult. No model can recover areas hidden behind other objects.
+
+For optional manual edits to a two-pass mask, use at least three vertices separated by semicolons. The example below removes one patch in the lower right.
 
 ```sh
 python3 scripts/studio.py cut assets/gallery/art/panda.png output/subject --subject whole
@@ -82,7 +97,7 @@ python3 scripts/studio.py cut assets/gallery/art/panda.png output/reviewed \
   --drop-poly '311,353;333,353;361,344;414,355;444,363;596,367;600,400;325,400;318,378'
 ```
 
-For one source with an automatic or grayscale mask, repeat `--keep-poly` to fill missing areas or `--drop-poly` to clear them. Fills run first. Keep edits in the original coordinate system, before trimming or padding. The [gallery script](../scripts/render-media.sh) contains all edits and frame geometry.
+For one source with an automatic or grayscale mask, repeat `--keep-poly` to fill missing areas or `--drop-poly` to clear them. Fills run first. Keep edits in the original coordinate system, before trimming or padding. The [gallery script](../scripts/render-media.sh) uses polygons only for the decorative frame.
 
 The automatic cutout includes a grayscale mask at the original size. Inspect hair, clothing and fine details. Saliency can select only part of a character. A manual mask must match the source dimensions. RGBA uses its alpha channel and grayscale or RGB uses luminance. Manual masks work offline without weights. Add padding before effects to leave room. Each effect takes a radius of 1–256 pixels followed by red, green, blue and opacity in 0–255.
 
@@ -145,13 +160,25 @@ python3 scripts/studio.py optimize inbox output/smaller
 
 This mode only accepts PNGs. Rattle tries multiple PNG filtering and compression settings, checks decoded pixel equality and keeps the original when it is smaller or tied. Pure PNG recompression preserves metadata, including profiles and text chunks. Other transforms create a new image and drop metadata. Do not rely on optimization to remove private metadata. The report lists input bytes, output bytes and actual savings per file. Already optimized files may save zero bytes.
 
+### Transparent layers
+
+```sh
+python3 scripts/studio.py optimize frames output/frames --clear-hidden
+```
+
+This optional PNG mode tries clearing RGB where alpha is exactly zero. The encoder keeps this version only if it beats both the input and ordinary PNG optimization. It preserves alpha, every partially visible pixel and metadata. The report lists `cleared_pixels` and marks changed files as `lossless: false`. Use it for finished web graphics. Avoid it for editable layers or game textures that depend on transparent colors during filtering. A frame from the previous gallery shrank from 270,311 to 4,963 bytes because 102,570 fully transparent pixels contained unused RGB data. A PNG with clean transparent areas may gain nothing.
+
 ## Smaller web copies
 
 ```sh
-python3 scripts/studio.py optimize inbox output/web --web --quality 92
+python3 scripts/studio.py optimize inbox output/web --web
+python3 scripts/studio.py optimize inbox output/labels --web --protect-text
+python3 scripts/studio.py optimize inbox output/fixed --web --quality 92
 ```
 
-This opt-in mode compares the best lossless PNG with a lossy baseline JPEG for plain opaque inputs. The [Rattle encoder](../codecs/src/jpeg.rt) preserves full chroma resolution. Quality ranges from 50 through 100. Even quality 100 can change samples. Files with transparency, metadata or no size benefit keep the PNG result. The report lists each codec, quality and byte count. Inspect thin colored text at the intended size. For small labels, icons, source archives or an exact pixel match, omit `--web`.
+This opt-in mode compares the best lossless PNG with a lossy baseline JPEG for plain opaque inputs. The [Rattle encoder](../codecs/src/jpeg.rt) preserves full chroma resolution. By default the encoder estimates quantization error in up to 4096 distributed blocks. It checks the average and worst sampled block to select quality 80, 84, 88 or 92. It also compares shared and separate Huffman tables at the same quality. Override this with `--quality` from 50 through 100. Even quality 100 can change samples. Files with transparency, metadata or no size benefit keep the PNG result. The report lists each codec, quality and byte count. Inspect thin colored text at the intended size. For small labels, icons, source archives or an exact pixel match, omit `--web`.
+
+`--protect-text` adds a local detection pass with the `ch` model (`scripts/prepare-vision.py --model ch`). A single detected region keeps the entire image lossless, even when recognition would be uncertain. The report includes `protected_labels`. Detection can miss lettering. Use plain PNG optimization for critical text.
 
 [Compare web quality](https://zulut30.github.io/rattle-image/?media=detail#media) · [Web measurements](https://github.com/Zulut30/rattle-image/blob/main/assets/gallery/media/compression.json) · [Lossless measurements](https://github.com/Zulut30/rattle-image/blob/main/assets/gallery/media/lossless.json)
 

@@ -89,7 +89,7 @@ for name in ['lossless','compression']:
     example = next(r for r in items if r['source'].endswith('/panda-2k.png'))
     assert example['after'] == (media/('web.jpg' if name=='compression' else 'lossless.png')).stat().st_size
 assert (media/'web.jpg').read_bytes()[:2]==b'\xff\xd8'
-for stem in ['salient','whole','edited','outline','glow','layer','framed','mask','frame','backdrop','fit']:
+for stem in ['salient','whole','edited','light','dark','portrait-cut','refined-mask','outline','glow','layer','framed','mask','frame','backdrop','fit']:
     assert (media/(stem+'.png')).is_file()
 original=json.loads((media/'ocr.json').read_text())['captions.png']['text']
 corrected=json.loads((media/'reviewed.json').read_text())['captions.png']['text']

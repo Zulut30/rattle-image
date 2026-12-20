@@ -2,6 +2,7 @@
 //! half-open source-pixel bounds even when recognition of a string fails.
 mod network;
 mod matte;
+mod edges;
 pub use network::Network;
 use crate::{Image,Sampling,Error};
 
@@ -28,7 +29,7 @@ fn tensor(im:&Image, kind:usize, w:usize, h:usize) -> Vec<f32> {
     let mean=[0.485f32,0.456,0.406];
     let std=[0.229f32,0.224,0.225];
     let mut peak=255.0f32;
-    if kind==2 {
+    if kind==2 || kind==6 {
         peak=1.0;
         for i in 0..im.w*im.h {
             let px=im.at(i);
@@ -39,9 +40,9 @@ fn tensor(im:&Image, kind:usize, w:usize, h:usize) -> Vec<f32> {
         for x in 0..im.w {
             let p=im.at(y*im.w+x);
             for c in 0..3 {
-                let v=p[if kind==2 {c} else {2-c}] as f32*p[3] as f32/255.0;
+                let v=p[if kind==2 || kind==6 {c} else {2-c}] as f32*p[3] as f32/255.0;
                 dst[(c*h+y)*w+x]=match kind {
-                    1=>v,2|3=>(v/peak-mean[c])/std[c],_=>v/127.5-1.0,
+                    1=>v,6=>v/peak-0.5,2|3=>(v/peak-mean[c])/std[c],_=>v/127.5-1.0,
                 };
             }
         }
@@ -102,15 +103,18 @@ fn boxes_overlap(a:Region,b:Region) -> bool {
 
 impl Image {
     pub fn foreground(&self, net:&Network) -> Result<(Image,Vec<Region>),Error> {
-        if net.kind!=2 {return Err("expected foreground model");}
-        let input=self.resize(320,320,Sampling::Bilinear)?;
-        let maps=net.run(tensor(&input,2,320,320))?;
+        let side=match net.kind {2=>320,6=>1024,_=>return Err("expected foreground model")};
+        let input=self.resize(side,side,Sampling::Bilinear)?;
+        let maps=net.run(tensor(&input,net.kind,side,side))?;
         let prob=&maps[0];
-        let mut mask=Image::new(320,320,1)?;
-        for i in 0..320*320 { mask.data[i]=((prob[i]-0.04).max(0.0).min(0.92)*(255.0/0.92)+0.5) as u8; }
+        let mut mask=Image::new(side,side,1)?;
+        for i in 0..side*side {
+            mask.data[i]=if net.kind==6 {(prob[i]*255.0+0.5) as u8}
+                else {((prob[i]-0.04).max(0.0).min(0.92)*(255.0/0.92)+0.5) as u8};
+        }
         let mut regions=Vec::new();
-        for r in components(prob,320,320,320,false) {
-            regions.push(r.project(320,320,self.w,self.h));
+        for r in components(prob,side,side,side,false) {
+            regions.push(r.project(side,side,self.w,self.h));
         }
         Ok((mask.resize(self.w,self.h,Sampling::Bilinear)?,regions))
     }

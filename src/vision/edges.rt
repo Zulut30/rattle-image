@@ -1,0 +1,320 @@
+//! Source-resolution alpha refinement for foreground probability maps.
+use super::{Image,Error};
+
+// Estimate the local relationship between RGB and the probability map.
+// Select the channel with the strongest regularized covariance. Blend the
+// estimate with the center value so fine lines survive in low-contrast areas.
+fn guided(im:&Image, mask:&Image,x:usize,y:usize,radius:usize) -> u8 {
+    let center=im.at(y*im.w+x);
+    let mut sum=[0i64;3];
+    let mut square=[0i64;3];
+    let mut product=[0i64;3];
+    let mut alpha=0i64;
+    let mut count=0i64;
+    let step=(radius/3).max(1);
+    let mut v=y.saturating_sub(radius);
+    while v<(y+radius+1).min(im.h) {
+        let mut u=x.saturating_sub(radius);
+        while u<(x+radius+1).min(im.w) {
+            let j=v*im.w+u;
+            let p=im.at(j);
+            let a=mask.data[j] as i64;
+            for k in 0..3 {
+                let c=p[k] as i64;
+                sum[k]+=c;
+                square[k]+=c*c;
+                product[k]+=a*c;
+            }
+            count+=1;
+            alpha+=a;
+            u+=step;
+        }
+        v+=step;
+    }
+    let raw=mask.data[y*im.w+x] as i64;
+    let (mut gain,mut estimate)=(0i64,alpha/count);
+    for k in 0..3 {
+        let cov=product[k]*count-alpha*sum[k];
+        let var=square[k]*count-sum[k]*sum[k]+100*count*count;
+        let strength=cov*cov/var;
+        if strength>gain {
+            gain=strength;
+            estimate=(alpha+cov*(count*center[k] as i64-sum[k])/var)/count;
+        }
+    }
+    let ratio=if raw>alpha/count+40 {2} else {5};
+    ((estimate.max(0).min(255)*ratio+raw*(8-ratio)+4)/8) as u8
+}
+
+// Hysteresis follows even very thin branches attached to a confident core.
+// A detached wisp with no core is discarded regardless of its bounding box.
+fn connected(matte:&mut Image,prob:&Image) {
+    let (w,h)=(matte.w,matte.h);
+    let mut seen=vec![false;w*h];
+    let mut todo=Vec::new();
+    for start in 0..w*h {
+        if seen[start] || matte.data[start]==0 {continue;}
+        todo.clear();
+        todo.push(start);
+        seen[start]=true;
+        let mut k=0;
+        let mut solid=0usize;
+        while k<todo.len() {
+            let i=todo[k];
+            k+=1;
+            if matte.data[i]>=210 && prob.data[i]>=210 {solid+=1;}
+            let (x,y)=(i%w,i/w);
+            for v in y.saturating_sub(1)..(y+2).min(h) {
+                for u in x.saturating_sub(1)..(x+2).min(w) {
+                    let j=v*w+u;
+                    if !seen[j] && matte.data[j]!=0 {seen[j]=true; todo.push(j);}
+                }
+            }
+        }
+        if solid<(w*h/1200).max(1) {
+            for &i in &todo {matte.data[i]=0;}
+        }
+    }
+}
+
+// A broad, uncertain patch entering from the frame is often a foreground
+// obstruction. Only traverse intermediate-confidence plateaus. Do not propagate
+// through definite background to thin appendages or enclosed detail.
+fn intrusions(near:&Image,broad:&Image) -> Result<(Vec<bool>,bool),Error> {
+    let (w,h)=(near.w,near.h);
+    // Estimate the lower decile of likely foreground. Confidence depends on
+    // input resolution and texture. Keep a hard ceiling to protect real edges.
+    let mut hist=[0usize;256];
+    let mut count=0usize;
+    for &value in &near.data {
+        if value>=128 {hist[value as usize]+=1;count+=1;}
+    }
+    let mut decile=128usize;
+    let mut seen=0usize;
+    while decile<223 && seen+hist[decile]<count/10 {
+        seen+=hist[decile];
+        decile+=1;
+    }
+    // When the frame contains extensive uncertain clutter, follow its
+    // weaker branches too, provided a confident foreground core exists.
+    let mut core=0usize;
+    for value in 245..256 {core+=hist[value];}
+    let clutter=decile<200 && core>count/2;
+    let limit=if clutter {235} else {(decile+8).max(215) as u8};
+    let low=if clutter {70u8} else {115};
+    let support=if clutter {84u8} else {149};
+    // A long thin contour also has intermediate scores. Prevent a flood
+    // from walking around the entire silhouette through that narrow band.
+    let mut patches=near.clone();
+    if clutter {
+        for v in &mut patches.data {
+            *v=if *v>low && *v<limit {255} else {0};
+        }
+        patches=patches.blur((w.min(h)/36).max(4).min(96))?;
+    }
+    let mut outside=vec![false;w*h];
+    let mut seeds=Vec::new();
+    for i in 0..w*h {
+        if i/w!=0 && i/w+1<h && i%w!=0 && i%w+1<w {continue;}
+        if near.data[i]>=157 && near.data[i]<limit-2 && broad.data[i]>=172 && broad.data[i]<limit-2 {
+            // A narrow transition at the frame is a contour, not a patch.
+            let span=(w.min(h)/32).max(3);
+            let mut weak=0;
+            let (x,y)=(i%w,i/w);
+            let horizontal=y==0 || y+1==h;
+            let (pos,len)=if horizontal {(x,w)} else {(y,h)};
+            for u in pos.saturating_sub(span)..(pos+span+1).min(len) {
+                let j=if horizontal {y*w+u} else {u*w+x};
+                if near.data[j]>134 && near.data[j]<limit+5 {weak+=1;}
+            }
+            if weak>span {outside[i]=true;seeds.push(i);}
+        }
+    }
+    let mut k=0;
+    while k<seeds.len() {
+        let i=seeds[k];
+        k+=1;
+        let (x,y)=(i%w,i/w);
+        for v in y.saturating_sub(1)..(y+2).min(h) {
+            for u in x.saturating_sub(1)..(x+2).min(w) {
+                let j=v*w+u;
+                if !outside[j] && near.data[j]<limit && near.data[j]>low
+                    && broad.data[j]>=support && broad.data[j]<limit
+                    && (!clutter || patches.data[j]>95) {
+                    outside[j]=true;
+                    seeds.push(j);
+                }
+            }
+        }
+    }
+    Ok((outside,clutter))
+}
+
+// Do not turn low scores on tiny enclosed texture into holes. Require
+// support on both sides and preserve actual background between strands.
+fn patch_texture(mask:&mut Image,prob:&Image) {
+    let (w,h)=(mask.w,mask.h);
+    let radius=(w.min(h)/70).max(2).min(18);
+    let prev=mask.clone();
+    for i in 0..w*h {
+        if mask.data[i]>=248 || prob.data[i]<12 {continue;}
+        let (x,y)=(i%w,i/w);
+        if x<radius || y<radius || x+radius>=w || y+radius>=h {continue;}
+        let mut enclosed=0;
+        for delta in [1usize,w,w-1,w+1] {
+            let (mut a,mut b)=(false,false);
+            for k in 1..=radius {
+                if prev.data[i-k*delta]>=246 {a=true;}
+                if prev.data[i+k*delta]>=246 {b=true;}
+            }
+            if a && b {enclosed+=1;}
+        }
+        if enclosed>=3 {mask.data[i]=255;}
+    }
+}
+
+impl Image {
+    /// Preserve thin high-contrast peaks and reject low-confidence plateaus.
+    pub fn refine_matte(&self,prob:&Image) -> Result<Image,Error> {
+        if self.w!=prob.w || self.h!=prob.h || prob.c!=1 {return Err("expected matching gray probability mask");}
+        let (w,h)=(self.w,self.h);
+        let unit=w.min(h);
+        let near=prob.blur((unit/140).max(1).min(24))?;
+        let broad=prob.blur((unit/30).max(2).min(96))?;
+        let (outside,clutter)=intrusions(&near,&broad)?;
+        let mut alpha=Image::new(w,h,1)?;
+        for i in 0..w*h {
+            let a=prob.data[i] as usize;
+            let local=near.data[i] as usize;
+            let mean=broad.data[i] as usize;
+            let peak=a.saturating_sub(local);
+            let value=if self.at(i)[3]==0 || outside[i] {0}
+                else if mean>=208 && local>=165 {255}
+                else if a<22 {0}
+                else if a>=179 || (mean>=185 && local>=164 && a>66) {255}
+                else if peak>=24 && local<128 {(a+peak/2).min(255)}
+                else {((a.saturating_sub(82)*255+42)/87).min(255)};
+            alpha.data[i]=value as u8;
+        }
+        if clutter && outside.iter().any(|&v|v) {
+            affinity(self,prob,&mut alpha,&outside)?;
+        }
+        patch_texture(&mut alpha,prob);
+        let mut result=alpha.clone();
+        let radius=(unit/220).max(2).min(18);
+        let band=alpha.blur(radius)?;
+        for i in 0..w*h {
+            if band.data[i]<2 {result.data[i]=0;continue;}
+            if band.data[i]>=253 {result.data[i]=255;continue;}
+            let a=guided(self,&alpha,i%w,i/w,radius);
+            result.data[i]=if a<18 {0} else if a>240 {255} else {a};
+        }
+        connected(&mut result,prob);
+        Ok(result)
+    }
+
+    /// Remove a bounded estimate of background spill along translucent edges.
+    /// Opaque RGB samples and the input's existing alpha remain protected.
+    pub fn clean_mask(&mut self,mask:&Image) -> Result<(),Error> {
+        if mask.w!=self.w || mask.h!=self.h || mask.c!=1 {return Err("expected matching gray alpha mask");}
+        let src=self.clone();
+        self.mask(mask)?;
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let i=y*self.w+x;
+                let a=mask.data[i] as i32;
+                if a==0 || a==255 || src.at(i)[3]!=255 {continue;}
+                let mut color=[0i32;3];
+                let mut count=0i32;
+                for d in [1usize,2,4,8] {
+                    for yy in [y.saturating_sub(d),y,(y+d).min(self.h-1)] {
+                        for xx in [x.saturating_sub(d),x,(x+d).min(self.w-1)] {
+                            let j=yy*self.w+xx;
+                            let p=src.at(j);
+                            if mask.data[j]<8 && p[3]==255 {
+                                for c in 0..3 {color[c]+=p[c] as i32;}
+                                count+=1;
+                            }
+                        }
+                    }
+                    if count>=3 {break;}
+                }
+                if count==0 {continue;}
+                let mut p=self.at(i);
+                for c in 0..3 {
+                    let v=p[c] as i32;
+                    let shift=(v-color[c]/count)*(255-a)/a.max(96);
+                    p[c]=(v+shift.max(-54).min(54)).max(0).min(255) as u8;
+                }
+                self.put(i,p);
+            }
+        }
+        Ok(())
+    }
+}
+
+// Consider chroma repeated elsewhere on the subject along uncertain frame edges.
+fn bin(p:[u8;4]) -> usize {
+    let (r,g,b)=(p[0] as usize,p[1] as usize,p[2] as usize);
+    let rg=(256+g-r)/8;
+    let bg=(256+g-b)/8;
+    (rg*64+bg)*16+(r+g+b)/48
+}
+
+// Restore recurring subject colors only near rejected clutter. Favor groups
+// of pixels supported by the surviving core, rejecting bright spill and
+// disconnected specks. This step never paints new foreground RGB.
+fn affinity(src:&Image,prob:&Image,alpha:&mut Image,outside:&[bool]) -> Result<(),Error> {
+    let (w,h)=(src.w,src.h);
+    let mut fg=vec![0usize;65536];
+    let mut bg=vec![0usize;65536];
+    for i in 0..w*h {
+        let c=bin(src.at(i));
+        if prob.data[i]>=245 { fg[c]+=1; }
+        if prob.data[i]<128 { bg[c]+=1; }
+    }
+    let mut scores=Image::new(w,h,1)?;
+    for i in 0..w*h {
+        let c=bin(src.at(i));
+        scores.data[i]=(((fg[c]+3)*255)/(fg[c]+bg[c]+9)) as u8;
+    }
+    let radius=(w.min(h)/100).max(2).min(16);
+    let confidence=scores.blur(radius)?;
+    let mut field=Image::new(w,h,1)?;
+    let mut solid=Image::new(w,h,1)?;
+    let mut light=Image::new(w,h,1)?;
+    for i in 0..w*h {
+        if outside[i] {field.data[i]=255;}
+        if alpha.data[i]>240 {
+            let p=src.at(i);
+            light.data[i]=((p[0] as usize+p[1] as usize+p[2] as usize)/3) as u8;
+            solid.data[i]=255;
+        }
+    }
+    let r=(w.min(h)/10).max(4).min(192);
+    let near=solid.blur(r)?;
+    let mean=light.blur(r)?;
+    let patch=field.blur(r/2)?;
+    let mut extra=Image::new(w,h,1)?;
+    for i in 0..w*h {
+        if near.data[i]<20 || alpha.data[i]==255 || patch.data[i]<5 {continue;}
+        let score=confidence.data[i] as usize;
+        let level=prob.data[i] as usize;
+        let p=src.at(i);
+        let v=(p[0] as usize+p[1] as usize+p[2] as usize)/3;
+        let avg=mean.data[i] as usize*255/near.data[i] as usize;
+        let excess=v.saturating_sub(avg+15);
+        let evidence=(score+level/16).saturating_sub(excess);
+        if near.data[i]<68 && score<90 {continue;}
+        if (patch.data[i]<84 || level<12) && score<90 && level<130 {continue;}
+        if evidence>54 {extra.data[i]=((evidence-54)*20).min(255) as u8;}
+    }
+    for i in 0..w*h { if alpha.data[i]>240 && patch.data[i]>4 {extra.data[i]=255;} }
+    let closed=extra.blur(radius*3)?;
+    for i in 0..w*h {
+        if src.at(i)[3]==0 {continue;}
+        if closed.data[i]>104 {alpha.data[i]=255;}
+        else if closed.data[i]>90 {alpha.data[i]=alpha.data[i].max(extra.data[i]);}
+    }
+    Ok(())
+}

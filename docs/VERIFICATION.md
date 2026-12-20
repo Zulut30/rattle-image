@@ -11,6 +11,8 @@ A theorem has a boundary. This repository distinguishes four kinds of evidence.
 
 The development executable passed 463 direct CLI calls under QEMU, including 78 [workflow checks](../tests/workflows.py) and 53 [artwork checks](../tests/art.py). The updated API example passed. The library checks and the CLI sources compiled as a library passed their own theorem and MIR typing actions against dependency contracts. The independent AnTT model and the kernel negative control also passed. The full dependency and executable verdict for this revision is pending. No functional theorem covers segmentation or interpolation.
 
+[Media tests](../tests/media.py) cover alpha compositing, a thin connected strand, edge clutter, mask reuse, exact PNG exports and optional removal of invisible RGB. [Vision checks](../tests/vision.py) compare six pinned networks against reference tensors and test two resolutions of a single illustration. These checks do not establish cutout accuracy across arbitrary images. JPEG quality is a heuristic. See the [media guide](MEDIA.md) for what the compression measurements include.
+
 The optional neural check uses NumPy for a separate float64 reference on a seeded 9 × 7 RGB array. After [preparing the model](CLI.md#optional-neural-upscaling), run `RIMG=dist/rimg python3 tests/sr.py general` with NumPy 2.4.4. You can append `weak anime` if both are prepared. The test allows a one-level rounding difference. It checks numerical agreement on this fixture. It does not evaluate perceptual quality or prove the recovery of missing detail.
 
 ## v0.1.0 reproduction record

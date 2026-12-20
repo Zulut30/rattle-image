@@ -22,14 +22,14 @@ fn pack(data: &[u8], level: u8) -> Result<Vec<u8>, Error> {
 }
 
 pub fn encode(image: &Image) -> Result<Vec<u8>, Error> {
-    candidate(image, false, 4)
+    candidate(image, 1, 4)
 }
 
 /// Compare complete PNG files. Never trade away an alpha or RGB sample.
 pub fn optimize(image: &Image) -> Result<Vec<u8>, Error> {
     let mut best = encode(image)?;
-    for adaptive in [false,true] {
-        let data = candidate(image,adaptive,9)?;
+    for filter in [1u8,5,4,2] {
+        let data = candidate(image,filter,9)?;
         if data.len() < best.len() { best = data; }
     }
     if image.difference(&decode(&best)?)? != 0 { return Err("optimized PNG failed verification"); }
@@ -48,20 +48,43 @@ fn compressed_range(bytes: &[u8]) -> (usize,usize) {
 /// Recompress only the image stream. Preserve profiles, physical size and text
 /// in a PNG whose pixel content and dimensions have not been transformed.
 pub fn recompress(bytes: Vec<u8>) -> Result<Vec<u8>,Error> {
-    let image=decode(&bytes)?;
-    let candidate=optimize(&image)?;
-    let (a,b)=compressed_range(&bytes);
-    let (x,y)=compressed_range(&candidate);
-    if y-x >= b-a { return Ok(bytes); }
-    let mut out=Vec::with_capacity(bytes.len()-(b-a)+(y-x));
-    out.extend_from_slice(&bytes[..a]);
-    out.extend_from_slice(&candidate[x..y]);
-    out.extend_from_slice(&bytes[b..]);
-    if image.difference(&decode(&out)?)? != 0 {return Err("recompressed PNG failed verification");}
-    Ok(out)
+    Ok(recompress_alpha(bytes,false)?.0)
 }
 
-fn candidate(image: &Image, adaptive: bool, level: u8) -> Result<Vec<u8>, Error> {
+/// Optionally clear hidden RGB only if the resulting PNG is smaller.
+/// Preserve all visible colors, partial coverage, and the original metadata.
+pub fn recompress_alpha(bytes:Vec<u8>,clear:bool) -> Result<(Vec<u8>,usize),Error> {
+    let image=decode(&bytes)?;
+    let mut best=optimize(&image)?;
+    let mut cleared=0usize;
+    let mut expected=image;
+    if clear && expected.channels()==4 {
+        let mut hidden=0usize;
+        for p in expected.bytes().chunks_exact(4) {
+            if p[3]==0 && (p[0]!=0 || p[1]!=0 || p[2]!=0) {hidden+=1;}
+        }
+        if hidden!=0 {
+            let visible=expected.canvas(expected.width(),expected.height(),0,0)?;
+            let compact=optimize(&visible)?;
+            if compact.len()<best.len() {
+                best=compact;
+                expected=visible;
+                cleared=hidden;
+            }
+        }
+    }
+    let (a,b)=compressed_range(&bytes);
+    let (x,y)=compressed_range(&best);
+    if y-x >= b-a { return Ok((bytes,0)); }
+    let mut out=Vec::with_capacity(bytes.len()-(b-a)+(y-x));
+    out.extend_from_slice(&bytes[..a]);
+    out.extend_from_slice(&best[x..y]);
+    out.extend_from_slice(&bytes[b..]);
+    if expected.difference(&decode(&out)?)? != 0 {return Err("recompressed PNG failed verification");}
+    Ok((out,cleared))
+}
+
+fn candidate(image: &Image, filter: u8, level: u8) -> Result<Vec<u8>, Error> {
     let w = image.width();
     let h = image.height();
     let c = image.channels();
@@ -80,7 +103,7 @@ fn candidate(image: &Image, adaptive: bool, level: u8) -> Result<Vec<u8>, Error>
         let start = filtered.len();
         let mut least = 256*line+1;
         for mode in 0..5u8 {
-            if !adaptive && mode != 1 { continue; }
+            if filter!=5 && mode!=filter { continue; }
             let mut score = 0usize;
             for x in 0..line {
                 let i = y*line+x;
@@ -193,11 +216,12 @@ pub fn decode(bytes: &[u8]) -> Result<Image, Error> {
 
 /// Only offer a lossy copy for a plain, opaque PNG. Keep files with
 /// metadata such as color profiles and orientation on the PNG path.
-pub fn web_copy(bytes:&[u8],quality:usize) -> Result<Option<Vec<u8>>,Error> {
+pub fn web_copy(bytes:&[u8],requested:Option<usize>) -> Result<Option<(Vec<u8>,usize)>,Error> {
     let image=decode(bytes)?;
     let (a,b)=compressed_range(bytes);
     if a!=33 || bytes.len()!=b+12 {return Ok(None);}
     if image.channels()==4 && image.bytes().chunks_exact(4).any(|p|p[3]!=255) {return Ok(None);}
+    let quality=match requested {Some(q)=>q,None=>crate::jpeg::choose_quality(&image)?};
     let data=crate::jpeg::encode(&image,quality)?;
-    if data.len()<bytes.len() {Ok(Some(data))} else {Ok(None)}
+    if data.len()<bytes.len() {Ok(Some((data,quality)))} else {Ok(None)}
 }

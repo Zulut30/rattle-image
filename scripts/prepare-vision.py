@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build numeric data for the five fixed Rattle networks. No user images are read."""
+"""Build numeric data for the fixed Rattle networks. No user images are read."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -25,6 +25,8 @@ MODELS = {
                "b20bd37c168a570f583afbc8cd7925603890efbcdc000a59e22c269d160b5f5a", 48, 1),
     "cyrillic5": (OCR+"PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile.onnx",
                   "90f761b4bfcce0c8c561c0cb5c887b0971d3ec01c32164bdf7374a35b0982711", 48, 1),
+    "detail": ("https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx",
+               "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a", 1024, 1),
 }
 # Operations and fixed arguments mirror src/vision/network.rt.
 PACKED = {
@@ -33,6 +35,7 @@ PACKED = {
     "ch": "ea128aa723651d752e3c82aa9d20f2fd7e5d9ac1507e4d25429d0d91d77dd09e",
     "latin5": "ee4867781740fbf5a67e01a499507be5eb1bef0ca4b521573738c01575aec792",
     "cyrillic5": "5e8d503037c7ae610bd6887e375b4ef3360c629b175ac62a86a147da73080e23",
+    "detail": "681d177f18389fc26d3b8c98678c1cfee78f09939781e8272c815ef8012690c3",
 }
 OPS = ("Input Weights Conv ConvTranspose Relu Sigmoid HardSigmoid HardSwish Clip "
        "MaxPool AveragePool Resize Concat Add Mul Sub Div Pow Sqrt ReduceMean "
@@ -164,16 +167,20 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source",type=Path,help="Directory of already downloaded ONNX weights")
     parser.add_argument("--dest",type=Path,default=ROOT/".cache/vision")
-    parser.add_argument("--model",choices=MODELS)
+    group=parser.add_mutually_exclusive_group()
+    group.add_argument("--model",choices=MODELS)
+    group.add_argument("--light",action="store_true",help="Skip the larger 1024 px cutout model")
     args=parser.parse_args()
     args.dest.mkdir(exist_ok=True,parents=True)
     for name in ([args.model] if args.model else MODELS):
+        if args.light and name=="detail":
+            continue
         url=MODELS[name][0]
         if args.source:
             data=(args.source/(name+".onnx")).read_bytes()
         else:
             with urllib.request.urlopen(url,timeout=120) as conn:
-                data=conn.read(32*1024*1024)
+                data=conn.read((192 if name=="detail" else 32)*1024*1024)
         blob=convert(name,data)
         if hashlib.sha256(blob).hexdigest()!=PACKED[name]:
             raise ValueError(f"{name}: packed data differs, check pinned converter versions")

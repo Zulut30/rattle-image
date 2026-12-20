@@ -141,17 +141,22 @@ rimg batch drawings contours --format pgm --blur 1 --sobel --threshold 120
 [Set up the vision models and Codex skill](MEDIA.md) before automatic analysis. These examples assume a matching local CLI. The web encoder and layer commands work without weights.
 
 ```sh
-rimg analyze art.png .cache/vision all --mask-out mask.png --subject whole
-rimg art.png subject.png --mask mask.png --pad 30 --outline 4,255,220,147,255 --glow 17,255,113,35,245
+rimg analyze art.png .cache/vision all --mask-out mask.png --subject detail
+rimg art.png subject.png --clean-mask mask.png --pad 30 --outline 4,255,220,147,255 --glow 17,255,113,35,245
 rimg scene.png composite.png --at 20,30 subject.png --frame frame.png
 rimg mask.png changed.png --paint '0,0,0,255:0,0;20,0;0,20'
 rimg art.png smaller.png --optimize
-rimg web art.png smaller.jpg 92
+rimg frame.png compact.png --optimize-alpha
+rimg web art.png smaller.jpg auto
 ```
+
+`--subject auto` selects `detail` for mask export if installed and `whole` otherwise. `--subject detail` requires the 1024 px network. It produces a refined grayscale mask. Apply it once with `--clean-mask` to reduce background spill on partial edges. `--refine-mask GRAY.png` takes a raw grayscale probability map with matching dimensions and returns a refined matte. `--flatten 12,13,16` composites an RGBA cutout over a solid RGB color. `rimg analyze art.png .cache/vision text` returns text boxes without reading their content.
 
 `--paint` takes RGBA and a closed polygon in pixel coordinates. `--canvas W,H,X,Y` places the input on transparent padding. `--overlay` and `--at` use source-over alpha. `--replace-at` replaces every sample inside the supplied rectangle. `--frame` requires matching dimensions. Outline and glow apply behind the alpha channel.
 
-`rimg web` returns `jpeg` on successful creation and `keep-png` with no output when a plain opaque input would grow, contains transparency or has ancillary chunks. Existing JPEG outputs are protected. The [folder helper](MEDIA.md#smaller-web-copies) also compares against optimized PNGs and saves the smaller candidate.
+`--optimize-alpha` is a standalone PNG operation. It compares normal lossless recompression with clearing RGB at zero alpha and prints `cleared N` for a single file. Only a smaller result is selected. Profiles and other ancillary chunks stay in place. Use ordinary `--optimize` when all samples must be exact.
+
+`rimg web` returns `jpeg Q` for auto-selected quality or `jpeg` for fixed quality (50–100) on successful creation and `keep-png` with no output when a plain opaque input would grow, contains transparency or has ancillary chunks. Existing JPEG outputs are protected. The [folder helper](MEDIA.md#smaller-web-copies) also compares against optimized PNGs and saves the smaller candidate.
 
 ## Codec policy
 

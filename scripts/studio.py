@@ -191,7 +191,7 @@ class Job:
         extra=[]
         if write_mask:
             self.mask=str((self.temp/"mask.png").relative_to(ROOT))
-            extra=["--mask-out",self.mask,"--subject",self.args.subject]
+            extra=["--mask-out",self.mask,"--subject",self.subject]
         self.meta=parse_analysis(self.call("analyze",self.source,MODELS,mode,
                                            "--script",self.args.script,*extra))
         return self.meta
@@ -200,15 +200,28 @@ class Job:
         before=(ROOT/self.source).read_bytes()
         if not self.source.endswith(".png"):
             raise ValueError("Lossless optimization expects PNG")
-        best=self.render(self.source,"--optimize")
+        protected=len(self.analyze("text")["text"]) if self.args.protect_text else 0
+        cleared=0
+        if self.args.clear_hidden and not protected:
+            best=str((self.temp/"compact.png").relative_to(ROOT))
+            result=self.call(self.source,best,"--optimize-alpha").strip()
+            if not re.fullmatch(r"cleared [0-9]+",result):
+                raise ValueError("Unexpected alpha optimizer result")
+            cleared=int(result.split()[1])
+        else:
+            best=self.render(self.source,"--optimize")
         after=(ROOT/best).read_bytes()
         if len(after)>=len(before):
             after=before
         name=self.name
         codec="png"
-        if self.args.web:
+        quality=self.args.quality
+        if self.args.web and not protected:
             target=(self.temp/"web.jpg").relative_to(ROOT)
-            status=self.call("web",self.source,str(target),str(self.args.quality)).strip()
+            status=self.call("web",self.source,str(target),str(quality or "auto")).strip()
+            if status.startswith("jpeg "):
+                status,value=status.split()
+                quality=int(value)
             if status=="jpeg":
                 jpeg=(ROOT/target).read_bytes()
                 if len(jpeg)<len(after):
@@ -219,21 +232,50 @@ class Job:
                 raise ValueError("Unexpected web encoder result")
         path=save(self.args.output/"ready"/name,after)
         return dict(status="ready",file=str(path),before=len(before),after=len(after),
-                    saved=len(before)-len(after),codec=codec,lossless=codec=="png",
-                    quality=self.args.quality if codec=="jpeg" else None)
+                    saved=len(before)-len(after),codec=codec,lossless=codec=="png" and not cleared,cleared_pixels=cleared,
+                    quality=quality if codec=="jpeg" else None,protected_labels=protected)
 
     def cut(self):
         a=self.args
+        reused=False
+        self.subject=a.subject
+        if self.subject=="auto":
+            self.subject="detail" if (ROOT/MODELS/"detail.rim").is_file() else "whole"
         if a.mask:
             self.mask=stage(a.mask,self.temp,"manual-mask")
             if not self.mask.endswith(".png"):
                 self.mask=self.render(self.mask)
         else:
-            self.analyze("objects",True)
-            if not self.meta["object"]:
-                sample=save(self.base/"review"/"mask.png",(ROOT/self.mask).read_bytes())
-                return dict(status="review",reason="No confident subject. Supply a matching --mask.",
-                            preview=str(sample))
+            key=digest(json_bytes(["matte-v3.3",self.subject,self.sha]))
+            entry=self.base/"jobs"/(key+".json")
+            if entry.parent.is_symlink() or entry.is_symlink():
+                raise ValueError("Refusing a symlink in the mask cache")
+            if entry.is_file() and entry.stat().st_size<=1024:
+                try:
+                    record=json.loads(entry.read_text(encoding="utf-8"))
+                except ValueError:
+                    record=None
+                name=record.get("mask") if isinstance(record,dict) else None
+                if isinstance(name,str) and re.fullmatch(r"mask(?:-[0-9a-f]{12})?\.png",name):
+                    cached=self.base/name
+                    if cached.is_file() and not cached.is_symlink():
+                        candidate=stage(cached,self.temp,"cached-mask")
+                        if digest((ROOT/candidate).read_bytes())==record.get("sha"):
+                            self.mask=candidate
+                            reused=True
+            if not reused:
+                self.analyze("objects",True)
+                if not self.meta["object"]:
+                    sample=save(self.base/"review"/"mask.png",(ROOT/self.mask).read_bytes())
+                    return dict(status="review",reason="No confident subject detected.",preview=str(sample))
+                data=(ROOT/self.mask).read_bytes()
+                path=save(self.base/"mask.png",data)
+                # Repair stale private metadata atomically. Keep previous images.
+                entry.parent.mkdir(parents=True,exist_ok=True)
+                with tempfile.TemporaryDirectory(dir=entry.parent) as work:
+                    index=Path(work)/"mask.json"
+                    index.write_bytes(json_bytes(dict(mask=path.name,sha=digest(data))))
+                    index.replace(entry)
         edits=[]
         for color,polygons in (("255,255,255,255",a.keep_poly),("0,0,0,255",a.drop_poly)):
             for poly in polygons:
@@ -242,7 +284,8 @@ class Job:
             if a.mask and "channels=1 " not in self.call("info",self.mask):
                 raise ValueError("Polygon edits require a grayscale or automatic mask")
             self.mask=self.render(self.mask,*edits)
-        flags=["--mask",self.mask]
+        clean=not a.mask and self.subject=="detail"
+        flags=["--clean-mask" if clean else "--mask",self.mask]
         if a.trim:
             flags+=["--trim","8"]
         if a.pad:
@@ -257,7 +300,14 @@ class Job:
                 raise ValueError("A cutout frame requires RGBA")
             flags+=["--frame",frame]
         result=self.render(self.source,*flags,"--optimize")
-        return dict(status="ready",file=str(save(self.base/"cut.png",(ROOT/result).read_bytes())),
+        proofs=[]
+        if a.proof:
+            for name,color in (("dark","12,13,16"),("light","250,250,250")):
+                preview=self.render(result,"--flatten",color)
+                proofs.append(str(save(self.base/(name+".png"),(ROOT/preview).read_bytes())))
+        return dict(status="ready",subject="manual" if a.mask else self.subject,
+                    reused_mask=reused,proofs=proofs,
+                    file=str(save(self.base/"cut.png",(ROOT/result).read_bytes())),
                     mask=str(save(self.base/"mask.png",(ROOT/self.mask).read_bytes())))
 
     def cover(self,label,dims,ledger):
@@ -361,12 +411,15 @@ def parser():
     p.add_argument("--correct",action="append",default=[],metavar="LINE=TEXT",
                    help="Correct a visually checked OCR line in a single image, counted from one")
     p.add_argument("--mask",type=Path)
-    p.add_argument("--subject",choices=("whole","salient"),default="whole",
-                   help="Two-pass full subject cutout or a single saliency pass")
+    p.add_argument("--subject",choices=("auto","detail","whole","salient"),default="auto",
+                   help="Use the local 1024 px model when available, otherwise the two-pass model")
     p.add_argument("--keep-poly",action="append",default=[],help="Fill a mask polygon 'X,Y;X,Y;X,Y' in source pixels")
     p.add_argument("--drop-poly",action="append",default=[],help="Erase a mask polygon after filling")
     p.add_argument("--web",action="store_true",help="Allow lossy 4:4:4 JPEG for smaller opaque web exports")
-    p.add_argument("--quality",type=int,help="JPEG quality for --web, 50 to 100 (default 92)")
+    p.add_argument("--clear-hidden",action="store_true",help="Allow zeroing RGB under fully transparent pixels for smaller PNGs")
+    p.add_argument("--protect-text",action="store_true",help="Use lossless PNG for any detected text in --web mode")
+    p.add_argument("--proof",action="store_true",help="Render a cutout on both dark and light backgrounds")
+    p.add_argument("--quality",type=int,help="JPEG quality for --web, 50 to 100 (default adaptive 80–92)")
     p.add_argument("--trim",action="store_true")
     p.add_argument("--pad",type=int)
     p.add_argument("--outline",help="radius,r,g,b,a")
@@ -413,14 +466,18 @@ def main():
         raise ValueError("Use --line with ocr")
     if a.web and a.action!="optimize":
         raise ValueError("Use --web with optimize")
+    if a.clear_hidden and a.action!="optimize":
+        raise ValueError("Use --clear-hidden with optimize")
+    if a.protect_text and not a.web:
+        raise ValueError("Use --protect-text with optimize --web")
+    if a.proof and a.action!="cut":
+        raise ValueError("Use --proof with cut")
     if a.blur_fill and a.action!="covers":
         raise ValueError("Use --blur-fill with covers")
     if (a.drop_poly or a.keep_poly) and (a.action!="cut" or a.input.is_dir()):
         raise ValueError("Apply mask corrections to a single source with cut")
     if a.quality is not None and (not a.web or not 50<=a.quality<=100):
         raise ValueError("Use --quality 50..100 with --web")
-    if a.quality is None:
-        a.quality=92
     selected=sizes(a)
     a.focus_for=mapping(a.focus_for)
     a.frames=mapping(a.frame_for)

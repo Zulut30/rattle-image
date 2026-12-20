@@ -1,4 +1,4 @@
-"""Optional numeric regression against the original pinned ONNX models on noise only."""
+"""Optional numeric regression against the original pinned ONNX models and character masks on gallery art."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -29,7 +29,8 @@ def main():
             shape = (1, 3, height, 320 if height == 48 else height)
             sample = np.random.default_rng(kind).integers(0, 256, shape, dtype="uint8")
             sample.tofile(temp / "input.raw")
-            outputs = session.run(None, {session.get_inputs()[0].name: sample.astype("float32") / 255})
+            names = [out.name for out in session.get_outputs()[:count]]
+            outputs = session.run(names, {session.get_inputs()[0].name: sample.astype("float32") / 255})
             expected = np.concatenate([out.ravel() for out in outputs[:count]])
             result = temp / (name + ".f32")
             run("net-test", packed, kind, temp / "input.raw", result)
@@ -57,7 +58,25 @@ def main():
                 assert mask.getpixel((520,65)) < 10
                 for xy in ((215,365), (390,282), (465,255)):
                     assert (mask.getpixel(xy) > 160) == (mode == "whole"), (mode,xy,mask.getpixel(xy))
-        print("Panda face, torso, scarf and background checks passed.")
+        for name in ("panda", "panda-2k"):
+            path = temp / (name + "-detail.png")
+            run("analyze", f"assets/gallery/art/{name}.png", ".cache/vision", "objects",
+                "--mask-out", path, "--subject", "detail")
+            with Image.open(path) as mask:
+                assert mask.mode == "L"
+                k = mask.width / 600
+                for x,y in ((200,150),(215,365),(390,282),(465,255)):
+                    assert mask.getpixel((int(x*k),int(y*k))) >= 240
+                def region(box):
+                    return np.asarray(mask.crop(tuple(int(i*k) for i in box)))
+                # Isolated areas of rock below the scarf and the left shoulder.
+                for box in ((330,367,440,392),(15,384,120,398)):
+                    assert region(box).max() == 0, (name,box)
+                # Several fine whiskers extend beyond the right cheek.
+                whiskers = region((340,150,376,227))
+                assert (whiskers > 100).mean() > 0.035
+                assert ((whiskers > 0) & (whiskers < 255)).mean() > 0.035
+        print("Panda face, torso, scarf, whiskers and background checks passed.")
 
 
 if __name__ == "__main__":

@@ -88,6 +88,43 @@ def layers(base):
     exact(Image.open(base/"done/alpha.png"),top)
 
 
+def transparent_exports(base):
+    src=base/"hidden.png"
+    out=base/"small.png"
+    image=Image.frombytes("RGB",(96,72),random.Random(42).randbytes(96*72*3))
+    image.putalpha(0)
+    for x,a in enumerate((1,21,128,254,255)):
+        image.putpixel((x,3),(20,31,44,a))
+    meta=PngInfo()
+    meta.add_text("Caption","Keep me")
+    image.save(src,pnginfo=meta,dpi=(144,144))
+    run(src,out,"--optimize")
+    exact(Image.open(out),image)
+    result=run(src,out,"--optimize-alpha").strip()
+    assert result==b"cleared 6907" and out.stat().st_size<src.stat().st_size//10
+    with Image.open(out) as rendered:
+        assert rendered.info==Image.open(src).info
+        for input_pixel,output_pixel in zip(image.getdata(),rendered.getdata()):
+            assert output_pixel==(input_pixel if input_pixel[3] else (0,0,0,0))
+    assert run(out,base/"again.png","--optimize-alpha").strip()==b"cleared 0"
+    args=studio.parser().parse_args(["optimize",str(src),str(base/"reduced"),"--web","--clear-hidden"])
+    with tempfile.TemporaryDirectory(dir=studio.ROOT/".cache") as temp:
+        job=studio.Job(args,command,Path(temp),src)
+        item=job.optimize()
+        assert item["codec"]=="png" and item["cleared_pixels"]==6907 and not item["lossless"]
+        assert Path(item["file"]).read_bytes()==out.read_bytes()
+        args.protect_text=True
+        with patch.object(job,"analyze",return_value={"text":[{}]}):
+            protected=job.optimize()
+            assert protected["lossless"] and protected["cleared_pixels"]==0
+            exact(Image.open(protected["file"]),image)
+    directory=base/"mixed"
+    directory.mkdir()
+    (directory/src.name).write_bytes(src.read_bytes())
+    run("batch",directory,base/"result","--format","png","--optimize-alpha")
+    assert (base/"result"/src.name).read_bytes()==out.read_bytes()
+
+
 def layouts():
     def layout(focus,safe):
         return list(map(int,run("layout","1280x720","1080x1920",focus,safe).split()))
@@ -127,10 +164,15 @@ def web_exports(base):
         assert run("web",src,target,92).strip()==b"jpeg"
         with Image.open(target) as copy:
             assert max(abs(a-b) for a,b in zip(copy.getpixel((128,96)),art.convert("RGB").getpixel((0,0))))<=2
+    automatic=base/"auto.jpg"
+    assert run("web",src,automatic,"auto").strip()==b"jpeg 80"
+    assert Image.open(automatic).size==art.size
+    run("web",src,automatic,"auto",status=2)
     target=base/"skip.jpg"
     art.putpixel((128,96),(222,99,15,254))
     art.save(src,compress_level=0)
     assert run("web",src,target,92).strip()==b"keep-png" and not target.exists()
+    assert run("web",src,target,"auto").strip()==b"keep-png" and not target.exists()
     art.convert("RGB").save(src,compress_level=0,dpi=(144,144))
     assert run("web",src,target,92).strip()==b"keep-png" and not target.exists()
     run("web",src,target,101,status=2)
@@ -294,6 +336,84 @@ def cover_review(base):
         assert render()["status"]=="review" and ledger.count==1
 
 
+def details(base):
+    src=base/"hair.png"
+    prob=base/"prob.png"
+    out=base/"fine.png"
+    matte=base/"clean.png"
+    size=(100,80)
+    art=Image.new("RGB",size,(24,180,210))
+    alpha=Image.new("L",size,0)
+    # Opaque core, thin attached strand and independent speck on a blue screen.
+    for box,score in [((20,20,60,60),255),((60,40,90,41),145),((80,12,81,13),255)]:
+        art.paste((186,82,11),box)
+        alpha.paste(score,box)
+    art.save(src)
+    alpha.save(prob)
+    run(src,matte,"--refine-mask",prob)
+    with Image.open(matte) as result:
+        assert result.mode=="L" and result.getpixel((40,40))==255
+        assert result.getpixel((80,12))==0 and result.getpixel((0,0))==0
+        assert 0<result.getpixel((80,40))<255
+    run(src,out,"--clean-mask",matte)
+    with Image.open(out) as result:
+        exact(result.getchannel("A"),Image.open(matte))
+        assert result.getpixel((40,40))==(186,82,11,255)
+    run(src,out,"--refine-mask",src,status=2)
+    run(src,out,"--clean-mask",src,status=2)
+    run(src,out,"--flatten","0,0,256",status=2)
+    run(src,out,"--clean-mask",matte,"--flatten","19,20,21")
+    with Image.open(out) as result:
+        assert result.mode=="RGB" and result.getpixel((0,0))==(19,20,21)
+        assert result.getpixel((40,40))==art.getpixel((40,40))
+    # Broad, connected frame clutter can carry stronger local fragments.
+    # Preserve the core and its thin strand on the opposite edge.
+    field=alpha.copy()
+    field.paste(175,(17,60,63,80))
+    field.paste(220,(30,65,41,71))
+    clutter=base/"clutter.png"
+    field.save(clutter)
+    run(src,out,"--refine-mask",clutter)
+    with Image.open(out) as result:
+        assert result.getpixel((40,40))==255 and result.getpixel((80,40))>0
+        assert result.getpixel((34,68))==0 and result.getpixel((27,79))==0
+    args=studio.parser().parse_args(["cut",str(src),str(base/"automatic"),"--subject","detail"])
+    calls=[]
+    def mock_analysis(job,mode,write_mask):
+        calls.append(mode)
+        job.mask=studio.stage(matte,job.temp,"prediction")
+        job.meta={"object":[{}]}
+    with patch.object(studio.Job,"analyze",mock_analysis):
+        def cut():
+            with tempfile.TemporaryDirectory(dir=studio.ROOT/".cache") as temp:
+                return studio.Job(args,command,Path(temp),src).cut()
+        first=cut()
+        assert not first["reused_mask"]
+        args.pad=5
+        args.proof=True
+        second=cut()
+        assert second["reused_mask"] and len(second["proofs"])==2 and calls==["objects"]
+        for proof,color in zip(second["proofs"],[(12,13,16),(250,250,250)]):
+            assert Image.open(proof).getpixel((0,0))==color
+        Path(first["mask"]).write_bytes(b"damaged")
+        assert not cut()["reused_mask"] and len(calls)==2
+        assert cut()["reused_mask"] and len(calls)==2
+        next((args.output/src.name/"jobs").glob("*.json")).write_text("{")
+        assert not cut()["reused_mask"] and len(calls)==3
+        assert cut()["reused_mask"] and len(calls)==3
+        art.putpixel((0,0),(0,0,0))
+        art.save(src)
+        assert not cut()["reused_mask"] and len(calls)==4
+    args=studio.parser().parse_args(["optimize",str(src),str(base/"protected"),"--web","--protect-text"])
+    with tempfile.TemporaryDirectory(dir=studio.ROOT/".cache") as temp:
+        job=studio.Job(args,command,Path(temp),src)
+        with patch.object(job,"analyze",return_value={"text":[{}]}) as detect:
+            item=job.optimize()
+            detect.assert_called_once_with("text")
+            assert item["lossless"] and item["protected_labels"]==1
+            exact(Image.open(item["file"]),art)
+
+
 def manual_cut(base):
     source=base/"manual.png"
     mask=base/"silhouette.pgm"
@@ -311,10 +431,12 @@ if __name__=="__main__":
         path=Path(temp)
         layers(path)
         web_exports(path)
+        transparent_exports(path)
         polygons(path)
         layouts()
         budgets(path)
         reports(path)
         cover_review(path)
+        details(path)
         manual_cut(path)
     print("Rattle compositing, lossless encodes, layouts, OCR reports and simulated budgets passed.")

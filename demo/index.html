@@ -51,7 +51,7 @@
       <div class="canvas">
         <div class="frame" id="media-frame">
           <div class="media-half" id="media-left"><img id="media-before" src="gallery/art/panda.png" alt="Original red panda illustration"></div>
-          <div class="media-half" id="media-right"><img id="media-after" src="gallery/media/whole.png" alt="Automatic cutout of the red panda"><div id="media-boxes"></div></div>
+          <div class="media-half" id="media-right"><img id="media-after" src="gallery/media/edited.png" alt="Automatic cutout of the red panda"><div id="media-boxes"></div></div>
           <span class="tag" id="media-a">Source</span><span class="tag" id="media-b">Full subject</span>
           <div class="line" aria-hidden="true"><i>‹ ›</i></div>
           <input type="range" min="0" max="100" value="44" id="media-slider" aria-label="Show more of the before image">
@@ -60,16 +60,16 @@
           <div role="group" aria-label="Comparison view" class="switch">
             <button data-split="100">Before</button><button data-split="44" aria-pressed="true">Split</button><button data-split="0">After</button>
           </div>
-          <a id="media-get" href="gallery/media/whole.png" download>Download PNG ↓</a>
+          <a id="media-get" href="gallery/media/edited.png" download>Download PNG ↓</a>
         </div>
       </div>
       <aside class="media-panel">
         <small id="media-index">01 / Cutout</small>
-        <h2 id="media-name" aria-live="polite">Keep the scarf.</h2>
+        <h2 id="media-name" aria-live="polite">Keep the whiskers.</h2>
         <div id="media-options" role="group" aria-label="Example"></div>
         <p id="media-caption"></p>
         <div id="media-info"></div>
-        <div class="media-actions"><a id="media-data" href="gallery/media/mask.png">View mask ↗</a><a id="media-link" href="?media=whole#media">Link to example ↗</a></div>
+        <div class="media-actions"><a id="media-data" href="gallery/media/refined-mask.png">View mask ↗</a><a id="media-link" href="?media=whole#media">Link to example ↗</a></div>
       </aside>
     </div>
     <div class="command"><code id="media-command"></code><button id="media-copy" aria-live="polite">Copy prompt</button></div>
@@ -156,14 +156,14 @@
     <div class="command"><code id="media-setup">python3 scripts/install-skills.py
 python3 scripts/art.py assets/gallery/art/panda.png</code><button id="media-setup-copy">Copy</button></div>
     <h3>Prepare local vision models</h3>
-    <p>Only automatic cutouts, detection, OCR and covers need the five models. Compression and manual layers work without them.</p>
+    <p>Full setup prepares six models (201 MB). For an existing installation, add <code>--model detail</code> to the last command to install only the new cutout model. Use <code>--light</code> for the smaller five. Plain compression and manual layers work without weights.</p>
     <div class="command"><code id="media-models">python3 -m venv .cache/weights-tools
 .cache/weights-tools/bin/python -m pip install -r scripts/requirements-vision.txt
 .cache/weights-tools/bin/python scripts/prepare-vision.py</code><button id="media-models-copy">Copy</button></div>
     <p>Open the checkout in Codex and type <code>$rattle-media</code>. Restart Codex if needed. Choose a prompt below or copy one from <a href="#media">the comparison</a>. <a href="docs/MEDIA.html">Review settings and paid outpainting ↗</a></p>
     <div class="prompts">
-      <div><strong>Character cutout</strong><code id="prompt-whole">$rattle-media Cut out the full red panda in assets/gallery/art/panda.png. Keep the scarf and body. Show the mask before adding a warm outline.</code><button id="prompt-whole-copy">Copy prompt</button></div>
-      <div><strong>Web exports</strong><code id="prompt-web">$rattle-media Optimize assets/gallery/art with --web at quality 92. Keep transparent images as PNGs. Save copies and report the byte savings.</code><button id="prompt-web-copy">Copy prompt</button></div>
+      <div><strong>Character cutout</strong><code id="prompt-whole">$rattle-media Cut out the full red panda in assets/gallery/art/panda.png. Use --subject detail --proof. Show the whiskers and scarf on both backgrounds without manual edits.</code><button id="prompt-whole-copy">Copy prompt</button></div>
+      <div><strong>Web exports</strong><code id="prompt-web">$rattle-media Optimize assets/gallery/art with --web using automatic quality. Keep transparent images as PNGs. Save copies and report the byte savings.</code><button id="prompt-web-copy">Copy prompt</button></div>
     </div>
     <h3>Also available · neural upscaling and art cuts</h3>
     <p>Use the <a href="https://github.com/Zulut30/rattle-image">main branch</a>, Python 3.12+ and a recent <code>dist/rimg</code> with <code>--sr4x</code>. <a href="docs/BUILD.html">Build the CLI on Linux x86-64-v3 ↗</a></p>

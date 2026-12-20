@@ -4,7 +4,7 @@ use crate::{read_file,decode,Error};
 use std::io::Write;
 
 fn model(root:&str,name:&str,id:usize) -> Result<Network,Error> {
-    Network::load(&read_file(&format!("{}/{}.rim",root,name))?,id)
+    Network::load(&crate::read_model(&format!("{}/{}.rim",root,name))?,id)
 }
 
 fn report(kind:&str,r:Region,score:usize,text:&str) {
@@ -12,14 +12,14 @@ fn report(kind:&str,r:Region,score:usize,text:&str) {
 }
 
 pub fn run(args:&[String]) -> Result<i32,Error> {
-    if args.len()<5 {return Err("analyze INPUT WEIGHTS faces|objects|ocr|line|all [--mask-out FILE.png] [--script auto|latin|cyrillic]");}
+    if args.len()<5 {return Err("analyze INPUT WEIGHTS faces|objects|text|ocr|line|all [--mask-out FILE.png] [--subject auto|detail|whole|salient] [--script auto|latin|cyrillic]");}
     let path=args[2].as_str();
     let root=args[3].as_str();
     let mode=args[4].as_str();
-    if !matches!(mode,"faces"|"objects"|"ocr"|"line"|"all") {return Err("unknown analysis mode");}
+    if !matches!(mode,"faces"|"objects"|"text"|"ocr"|"line"|"all") {return Err("unknown analysis mode");}
     let mut mask_path="";
     let mut script="auto";
-    let mut subject="whole";
+    let mut subject="auto";
     let mut i=5;
     while i<args.len() {
         if i+1==args.len() {return Err("missing analysis argument");}
@@ -31,7 +31,12 @@ pub fn run(args:&[String]) -> Result<i32,Error> {
         }
         i+=2;
     }
-    if !matches!(subject,"whole"|"salient") {return Err("unknown subject mode");}
+    if subject=="auto" {
+        subject=if !mask_path.is_empty() && std::fs::metadata(&format!("{}/detail.rim",root)).is_ok() {
+            "detail"
+        } else {"whole"};
+    }
+    if !matches!(subject,"whole"|"salient"|"detail") {return Err("unknown subject mode");}
     if !matches!(script,"auto"|"latin"|"cyrillic") {return Err("unknown script");}
     if !mask_path.is_empty() && (!mask_path.ends_with(".png") || !matches!(mode,"objects"|"all")) {
         return Err("use --mask-out FILE.png with objects or all");
@@ -49,7 +54,7 @@ pub fn run(args:&[String]) -> Result<i32,Error> {
     }
     let mut mask=None;
     if mode=="objects" || mode=="all" {
-        let net=model(root,"cut",2)?;
+        let net=if subject=="detail" {model(root,"detail",6)?} else {model(root,"cut",2)?};
         let (alpha,regions)=im.foreground(&net)?;
         let found_face=focal.is_some();
         for r in regions {
@@ -58,9 +63,16 @@ pub fn run(args:&[String]) -> Result<i32,Error> {
             if !found_face && value>priority {focal=Some(r); priority=value;}
         }
         if !mask_path.is_empty() {
-            let mask_image=if subject=="whole" {im.whole_subject(&net,&alpha)?} else {alpha};
+            let mask_image=match subject {
+                "detail"=>im.refine_matte(&alpha)?,
+                "whole"=>im.whole_subject(&net,&alpha)?,
+                _=>alpha,
+            };
             mask=Some(codecs::png::encode(&mask_image)?);
         }
+    }
+    if mode=="text" {
+        for r in im.text_areas(&model(root,"ch",3)?)? {report("text",r,0,"");}
     }
     if matches!(mode,"all"|"ocr"|"line") {
         let areas=if mode=="line" {

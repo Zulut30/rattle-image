@@ -1,4 +1,4 @@
-//! CPU inference for the five pinned networks. Contiguous NCHW planes.
+//! CPU inference for the pinned networks. Contiguous NCHW planes.
 //! Only the fixed tensor layouts in scripts/prepare-vision.py are supported.
 use crate::Error;
 use std::mem;
@@ -33,9 +33,9 @@ fn read(bytes: &[u8], pos: &mut usize, n: usize) -> Result<Vec<usize>,Error> {
 impl Network {
     /// Prepared, trusted local assets only. Reject wrong versions and damaged data.
     pub fn load(data: &[u8], kind: usize) -> Result<Network,Error> {
-        let lengths = [0usize,211944,4527632,4705572,7806779,7976358];
-        let sums = [0u32,1777840627,477090104,3077897818,2543183148,1301722572];
-        if kind==0 || kind>5 || data.len()!=lengths[kind] || &data[0..4]!=b"RIM1" ||
+        let lengths = [0usize,211944,4527632,4705572,7806779,7976358,176043680];
+        let sums = [0u32,1777840627,477090104,3077897818,2543183148,1301722572,4172362312];
+        if kind==0 || kind>6 || data.len()!=lengths[kind] || &data[0..4]!=b"RIM1" ||
            word(data,8)!=kind || word(data,4)!=sums[kind] as usize ||
            crate::crc32(&data[8..])!=sums[kind] {
             return Err("vision data mismatch, run scripts/prepare-vision.py");
@@ -58,7 +58,7 @@ impl Network {
             let release=read(data,&mut pos,fields[4])?;
             let tag=fields[0];
             let len=fields[1];
-            if len==0 || len>16777216 || tag==0 || tag>25 { return Err("invalid tensor layout"); }
+            if len==0 || len>33554432 || tag==0 || tag>25 { return Err("invalid tensor layout"); }
             for &id in &inputs { if id>index { return Err("invalid dependency"); } }
             let mut values=Vec::new();
             if tag==1 {
@@ -76,7 +76,7 @@ impl Network {
     }
 
     pub fn run(&self, image: Vec<f32>) -> Result<Vec<Vec<f32>>,Error> {
-        let n=match self.kind { 1|3=>640*640,2=>320*320,_=>48*320 };
+        let n=match self.kind { 1|3=>640*640,2=>320*320,6=>1024*1024,_=>48*320 };
         if image.len()!=3*n { return Err("incorrect vision input"); }
         let mut buf=Vec::new();
         buf.push(image);

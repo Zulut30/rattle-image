@@ -1,16 +1,16 @@
 {
   "files": [
     {
-      "after": 52121,
+      "after": 38060,
       "before": 194406,
       "codec": "jpeg",
       "file": "art/ready/after.jpg",
       "lossless": false,
-      "quality": 92,
-      "saved": 142285,
+      "quality": 84,
+      "saved": 156346,
       "source": "assets/gallery/art/after.png",
       "status": "ready",
-      "psnr_db": 47.26
+      "psnr_db": 44.84
     },
     {
       "after": 645695,
@@ -24,24 +24,24 @@
       "status": "ready"
     },
     {
-      "after": 446690,
+      "after": 446408,
       "before": 515097,
       "codec": "png",
       "file": "art/ready/banner.png",
       "lossless": true,
       "quality": null,
-      "saved": 68407,
+      "saved": 68689,
       "source": "assets/gallery/art/banner.png",
       "status": "ready"
     },
     {
-      "after": 38640,
+      "after": 36745,
       "before": 41773,
       "codec": "png",
       "file": "art/ready/before.png",
       "lossless": true,
       "quality": null,
-      "saved": 3133,
+      "saved": 5028,
       "source": "assets/gallery/art/before.png",
       "status": "ready"
     },
@@ -90,151 +90,151 @@
       "status": "ready"
     },
     {
-      "after": 1009423,
+      "after": 731356,
       "before": 3893911,
       "codec": "jpeg",
       "file": "art/ready/panda-2k.jpg",
       "lossless": false,
-      "quality": 92,
-      "saved": 2884488,
+      "quality": 84,
+      "saved": 3162555,
       "source": "assets/gallery/art/panda-2k.png",
       "status": "ready",
-      "psnr_db": 47.6
+      "psnr_db": 45.25
     },
     {
-      "after": 854163,
+      "after": 620814,
       "before": 3171418,
       "codec": "jpeg",
       "file": "art/ready/panda-3x.jpg",
       "lossless": false,
-      "quality": 92,
-      "saved": 2317255,
+      "quality": 84,
+      "saved": 2550604,
       "source": "assets/gallery/art/panda-3x.png",
       "status": "ready",
-      "psnr_db": 47.04
+      "psnr_db": 44.58
     },
     {
-      "after": 1069540,
+      "after": 900581,
       "before": 4069619,
       "codec": "jpeg",
       "file": "art/ready/panda-detail.jpg",
       "lossless": false,
-      "quality": 92,
-      "saved": 3000079,
+      "quality": 88,
+      "saved": 3169038,
       "source": "assets/gallery/art/panda-detail.png",
       "status": "ready",
-      "psnr_db": 47.29
+      "psnr_db": 46.0
     },
     {
-      "after": 195745,
+      "after": 195186,
       "before": 506122,
       "codec": "jpeg",
       "file": "art/ready/panda.jpg",
       "lossless": false,
       "quality": 92,
-      "saved": 310377,
+      "saved": 310936,
       "source": "assets/gallery/art/panda.png",
       "status": "ready",
       "psnr_db": 37.1
     },
     {
-      "after": 79439,
+      "after": 49671,
       "before": 314365,
       "codec": "jpeg",
       "file": "sr/ready/2k-compass.jpg",
       "lossless": false,
-      "quality": 92,
-      "saved": 234926,
+      "quality": 80,
+      "saved": 264694,
       "source": "assets/gallery/art/sr/2k-compass.png",
       "status": "ready",
-      "psnr_db": 47.58
+      "psnr_db": 44.12
     },
     {
-      "after": 92689,
+      "after": 91628,
       "before": 349018,
       "codec": "jpeg",
       "file": "sr/ready/2k-eyes.jpg",
       "lossless": false,
       "quality": 92,
-      "saved": 256329,
+      "saved": 257390,
       "source": "assets/gallery/art/sr/2k-eyes.png",
       "status": "ready",
       "psnr_db": 47.02
     },
     {
-      "after": 86446,
+      "after": 86113,
       "before": 337073,
       "codec": "jpeg",
       "file": "sr/ready/general-compass.jpg",
       "lossless": false,
       "quality": 92,
-      "saved": 250627,
+      "saved": 250960,
       "source": "assets/gallery/art/sr/general-compass.png",
       "status": "ready",
       "psnr_db": 44.79
     },
     {
-      "after": 110050,
+      "after": 109210,
       "before": 400010,
       "codec": "jpeg",
       "file": "sr/ready/general-eyes.jpg",
       "lossless": false,
       "quality": 92,
-      "saved": 289960,
+      "saved": 290800,
       "source": "assets/gallery/art/sr/general-eyes.png",
       "status": "ready",
       "psnr_db": 44.05
     },
     {
-      "after": 1086476,
+      "after": 1082935,
       "before": 4088794,
       "codec": "jpeg",
       "file": "sr/ready/panda-general.jpg",
       "lossless": false,
       "quality": 92,
-      "saved": 3002318,
+      "saved": 3005859,
       "source": "assets/gallery/art/sr/panda-general.png",
       "status": "ready",
       "psnr_db": 44.99
     },
     {
-      "after": 1206600,
+      "after": 1203362,
       "before": 4642878,
       "codec": "jpeg",
       "file": "sr/ready/panda-weak.jpg",
       "lossless": false,
       "quality": 92,
-      "saved": 3436278,
+      "saved": 3439516,
       "source": "assets/gallery/art/sr/panda-weak.png",
       "status": "ready",
       "psnr_db": 43.1
     },
     {
-      "after": 96640,
+      "after": 96418,
       "before": 387194,
       "codec": "jpeg",
       "file": "sr/ready/weak-compass.jpg",
       "lossless": false,
       "quality": 92,
-      "saved": 290554,
+      "saved": 290776,
       "source": "assets/gallery/art/sr/weak-compass.png",
       "status": "ready",
       "psnr_db": 42.92
     },
     {
-      "after": 115317,
+      "after": 114386,
       "before": 422874,
       "codec": "jpeg",
       "file": "sr/ready/weak-eyes.jpg",
       "lossless": false,
       "quality": 92,
-      "saved": 307557,
+      "saved": 308488,
       "source": "assets/gallery/art/sr/weak-eyes.png",
       "status": "ready",
       "psnr_db": 42.54
     }
   ],
   "before": 26180271,
-  "after": 9099965,
-  "saved": 17080306
+  "after": 8362859,
+  "saved": 17817412
 }

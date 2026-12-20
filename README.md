@@ -22,11 +22,17 @@
 
 [Open the before and after gallery](https://zulut30.github.io/rattle-image/#media) · [Install `$rattle-media`](docs/MEDIA.md#install) · [Try the skill](skills/rattle-media/SKILL.md)
 
-| Single pass | Automatic full subject | Edited mask, glow and frame |
+| Single pass | Automatic detail | Automatic mask, glow and frame |
 | --- | --- | --- |
-| [![Single pass retains the head and clasp](assets/gallery/media/salient.png)](https://zulut30.github.io/rattle-image/?media=compare#media) | [![Two passes recover the body and scarf](assets/gallery/media/whole.png)](https://zulut30.github.io/rattle-image/?media=whole#media) | [![Edited cutout composited on a warm backdrop](assets/gallery/media/framed.png)](https://zulut30.github.io/rattle-image/?media=frame#media) |
+| [![Single pass retains the head and clasp](assets/gallery/media/salient.png)](https://zulut30.github.io/rattle-image/?media=compare#media) | [![IS-Net cutout keeps the body, scarf and whiskers](assets/gallery/media/edited.png)](https://zulut30.github.io/rattle-image/?media=whole#media) | [![Automatic cutout composited on a warm backdrop](assets/gallery/media/framed.png)](https://zulut30.github.io/rattle-image/?media=frame#media) |
 
-The two-pass cutout keeps the scarf and body in this example. Some scenery remains along the bottom. The last image uses [explicit polygon edits](scripts/render-media.sh), an outline, glow, a separate backdrop and a transparent frame. [Compare the mask edits](https://zulut30.github.io/rattle-image/?media=edit#media).
+The automatic detail model keeps the whiskers and scarf while removing the rocks at the bottom of this illustration. The [rendering script](scripts/render-media.sh) uses the same unedited silhouette for the glow and frame. [Compare with the two-pass model](https://zulut30.github.io/rattle-image/?media=edit#media) or inspect the cutout on [dark](assets/gallery/media/dark.png) and [light](assets/gallery/media/light.png) backgrounds.
+
+```sh
+# Add detailed cutouts to an existing installation with the vision tools ready
+.cache/weights-tools/bin/python scripts/prepare-vision.py --model detail
+python3 scripts/studio.py cut assets/gallery/art/panda.png output/detail --subject detail --proof
+```
 
 | Workflow | Before and after | Download |
 | --- | --- | --- |
@@ -43,13 +49,13 @@ On the same **20 gallery PNGs** in `assets/gallery/art` and its `sr` folder, eac
 | Mode | Input | Output | Saved |
 | --- | ---: | ---: | ---: |
 | [Lossless PNG](assets/gallery/media/lossless.json) | 26.18 MB | 23.00 MB | 12.1% |
-| [Web · quality 92](assets/gallery/media/compression.json) | 26.18 MB | 9.10 MB | 65.2% |
+| [Web · adaptive](assets/gallery/media/compression.json) | 26.18 MB | 8.36 MB | 68.1% |
 
-Web mode exported 13 lossy JPEGs with full 4:4:4 color and retained seven PNGs. [Inspect matching 2K details](https://zulut30.github.io/rattle-image/?media=detail#media) or download the [original](assets/gallery/art/panda-2k.png) and [JPEG](assets/gallery/media/web.jpg). PNG remains the default for pixel-exact work. Neither workflow overwrites the source.
+A transparent [frame](assets/gallery/media/frame.png) went from 270,311 to 4,963 bytes with [optional hidden RGB cleanup](docs/MEDIA.md#transparent-layers). This separate result is outside the 20-file benchmark. The 2K panda went from 3.89 MB to 0.73 MB at quality 84. Web mode exported 13 lossy JPEGs with full 4:4:4 color and retained seven PNGs. [Inspect matching 2K details](https://zulut30.github.io/rattle-image/?media=detail#media) or download the [original](assets/gallery/art/panda-2k.png) and [JPEG](assets/gallery/media/web.jpg). PNG remains the default for pixel-exact work. Neither workflow overwrites the source.
 
 ```sh
-python3 scripts/studio.py optimize assets/gallery/art output/web --web --quality 92
-python3 scripts/studio.py optimize assets/gallery/art/sr output/web-sr --web --quality 92
+python3 scripts/studio.py optimize assets/gallery/art output/web --web
+python3 scripts/studio.py optimize assets/gallery/art/sr output/web-sr --web
 ```
 
 ## Neural upscaling before and after
@@ -126,7 +132,7 @@ The [reusable plan](assets/gallery/art/plan.json) renders all nine outputs. The 
 
 ### Install rattle-media
 
-After [building the CLI](docs/BUILD.md) from the current checkout, run these commands from its root with Python 3.12+. The first line links all three skills into `~/.agents/skills`. The remaining lines prepare the local vision weights. You can skip the weights for compression and manual compositing.
+After [building the CLI](docs/BUILD.md) from the current checkout, run these commands from its root with Python 3.12+. The first line links all three skills into `~/.agents/skills`. The remaining lines prepare the local vision weights. You can skip the weights for ordinary compression and manual compositing. `--protect-text` needs the text detector.
 
 ```sh
 python3 scripts/install-skills.py
@@ -139,7 +145,7 @@ Open the checkout in Codex, restart it if the skill is missing, then try
 
 ```text
 $rattle-media Cut out the whole red panda in assets/gallery/art/panda.png.
-Check the scarf and body, show me the mask, then add a warm 4 px stroke.
+Use --subject detail --proof. Check the scarf, body and whiskers on both backgrounds.
 ```
 
 ```text
@@ -174,7 +180,7 @@ $rattle-media Optimize the PNGs in assets/gallery/art and report the exact savin
 Keep all pixels, metadata and originals.
 ```
 
-[Media setup and examples](docs/MEDIA.md) cover local face and subject detection, multilingual OCR, cutouts, outlines, glows, layered frames and seven cover presets. Prepare the five vision models separately for automatic analysis. Codex shows flagged previews before export. Optional outpainting sends a resized reference to an external API only when explicitly enabled with a budget.
+[Media setup and examples](docs/MEDIA.md) cover local face and subject detection, multilingual OCR, cutouts, outlines, glows, layered frames and seven cover presets. Prepare the six vision models separately for automatic analysis. Use `--light` during setup for the five smaller models. Web exports support `--protect-text` to keep images with detected captions lossless. Codex shows flagged previews before export. Optional outpainting sends a resized reference to an external API only when explicitly enabled with a budget.
 
 [Neural setup and examples](docs/SKILLS.md#neural-upscaling-in-codex) · [Troubleshooting and removal](docs/SKILLS.md#troubleshooting-and-removal) · [Upscale skill](skills/rattle-upscale/SKILL.md) · [Art cuts skill](skills/rattle-art-cuts/SKILL.md) · [Media skill](skills/rattle-media/SKILL.md)
 

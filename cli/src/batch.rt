@@ -12,7 +12,7 @@ fn process(input: &str, output: &str, ops: &[String]) -> Result<(), Error> {
     // Avoid decoding an entire finished batch on accidental retries.
     if fs::symlink_metadata(output).is_ok() { return Err("output already exists"); }
     let bytes = if crate::recompress_only(input,output,ops) {
-        codecs::png::recompress(read_file(input)?)?
+        codecs::png::recompress_alpha(read_file(input)?,ops[0]=="--optimize-alpha")?.0
     } else {
         let mut image = decode(input,read_file(input)?,"")?;
         let (_,optimize) = transform(&mut image,ops,output,true)?;
