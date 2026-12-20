@@ -28,6 +28,7 @@ python -m pip install Pillow==12.2.0
 RIMG=dist/rimg python tests/check.py
 RIMG=dist/rimg python tests/vectors.py
 RIMG=dist/rimg python tests/workflows.py
+RIMG=dist/rimg python tests/art.py
 scripts/check-model.sh
 python scripts/check-kernels.py --negative
 bazel build //checks:libraries //checks:cli
@@ -43,6 +44,7 @@ bazel-bin/examples/example
 RIMG=bazel-bin/cli/rimg python tests/check.py
 RIMG=bazel-bin/cli/rimg python tests/vectors.py
 RIMG=bazel-bin/cli/rimg python tests/workflows.py
+RIMG=bazel-bin/cli/rimg python tests/art.py
 ```
 
 ## Local Apple Silicon lab
@@ -50,6 +52,22 @@ RIMG=bazel-bin/cli/rimg python tests/workflows.py
 The development host used a separate Colima profile with Ubuntu 24.04, six virtual CPUs, 8 GiB of RAM, a 16 GiB disk setting, and QEMU user mode 10.0.13 for the x86-64 executables. The Bazel launcher itself ran on arm64. Rosetta faulted on compiler startup. The profile does not change the default Docker context. Emulation is outside the upstream verification assumptions. Prefer native Linux for a release.
 
 On the prepared machine, start the existing profile if stopped with `colima start rimg --activate=false`. From this checkout use `scripts/colima-run.sh info assets/gallery/summit.png`. The bridge runs the local ELF in dist via the VM's QEMU. All paths are relative to the project. Set RIMG_VM_DIR to the VM's checkout parent when the mount differs. The profile, compiler, host environment and ELF are local build products outside the source distribution. To reproduce elsewhere use the native build or mount a prepared native Linux build into a dedicated Colima profile with qemu-x86_64-static installed. The [research log](RESEARCH.md) records how the local compiler was compared.
+
+## Optional Codex skills
+
+From the repository root, link the two skills into the local skill directory. Keep the checkout available so the skills can resolve the shared helper.
+
+```sh
+dir="${CODEX_HOME:-$HOME/.codex}/skills"
+mkdir -p "$dir"
+for name in rattle-upscale rattle-art-cuts; do
+  if [ ! -e "$dir/$name" ] && [ ! -L "$dir/$name" ]; then
+    ln -s "$PWD/skills/$name" "$dir/$name"
+  fi
+done
+```
+
+The helper uses dist/rimg by default. Set RIMG to override the executable command. On the prepared Apple Silicon setup it calls scripts/colima-run.sh, starting the existing profile if necessary and stopping it only when the helper started it. No VM or compiler is installed by the skills. See [artwork recipes](CLI.md).
 
 ## Art and Pages
 
@@ -74,7 +92,7 @@ The separate [Linux experiment](https://github.com/Zulut30/rattle-image/actions/
 
 ## Local evidence
 
-The 0.2.0-dev development CLI was tested with Ubuntu Python 3.12.3, Pillow 10.2.0 and QEMU 10.0.13. The main harness ran 283 CLI calls. An additional 49 calls covered fixed color, effect, geometry and alpha vectors, all five PNG predictors, one-byte IDAT fragments and independent coordinate enumeration including the permutation's exact order. An additional 78 calls covered batch filesystems, cleanup and integer scaling against an independent reference. The preview build used Apple Silicon Node 24.16.0 with the npm lockfile. The exact benchmark binary digest is in benchmarks/results.json. The script scripts/package.py dist/rimg bundles a local development archive and checksum. Review the notices before redistribution.
+The 0.2.0-dev development CLI was tested with Ubuntu Python 3.12.3, Pillow 10.2.0 and QEMU 10.0.13. The main harness ran 283 CLI calls. An additional 49 calls covered fixed color, effect, geometry and alpha vectors, all five PNG predictors, one-byte IDAT fragments and independent coordinate enumeration including the permutation's exact order. An additional 78 calls covered batch filesystems, cleanup and integer scaling against an independent reference. The artwork suite added 34 direct calls and launcher integration for grid slicing, masks and plans. The preview build used Apple Silicon Node 24.16.0 with the npm lockfile. The exact benchmark binary digest is in benchmarks/results.json. The script scripts/package.py dist/rimg bundles a local development archive and checksum. Review the notices before redistribution.
 
 For v0.1.0, a clean unpack of the source ZIP rebuilt the identical development ELF with the same compiler, sources and Linux environment. The [hosted native experiment](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) completed the full Bazel dependency and executable checks and passed all 332 calls again on the checked build. Its pinned compiler is separate from the pending source bootstrap. The local 8 GiB VM ran short of memory during a cold upstream core theorem check and that run was stopped. The native source bootstrap has not been run here.
 

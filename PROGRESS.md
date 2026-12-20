@@ -63,3 +63,12 @@ The Rattle API example passed after exercising all six new methods. A separate B
 
 ## Batch workflows • final checks
 Repeated the API example, all 410 development CLI calls and both conditional Bazel checks after adding help text and an existing-output fast path. A 100-file copy of the catalog recipe produced 100 byte-identical matches. A mixed 103-file folder spanning PNG, PGM, PPM and QOI finished with zero failures. A separate 1920×1080 frame scaled to 3840×2160. Checked clipboard contents and actual downloads for each gallery recipe. Both original release ZIPs still match their v0.1.0 checksums.
+
+## Faithful artwork resizing
+Added a Lanczos-3 resampler in Rattle, including width- or height-limited scaling and a focal crop for target aspect ratios. The signed separable filters widen for reductions and normalize each axis to preserve constant colors. On a local RGB test, 720 × 558 became 2048 × 1587. At exactly 3× the centered nearest samples reproduced every original pixel. Test artwork stays outside the repository.
+
+## Shaped art exports
+Added circle, ellipse, rounded rectangle, diamond and flat-top hexagon masks. Coverage uses an 8 × 8 grid on boundary pixels. The custom mask operation accepts matching grayscale, RGB or RGBA images. Transparency is multiplied by the existing alpha. Masked outputs are protected from an accidental conversion to opaque formats.
+
+## Artwork skills and regression tests
+Created and validated the rattle-upscale and rattle-art-cuts skills. The helper stages user files, dispatches CLI jobs and supports uneven grids. Reusing a temporary filename on the shared VM mount caused a write failure during a multi-output run. Distinct temporary result names fixed it. A fresh nine-file plan and cold-start reproduction succeeded. Tested the trigger paths through the installed skill links. All 444 direct CLI calls and the launcher integration passed locally, including reference convolution, exact centered 3× sampling, focal crops, five masks and uneven tiles. The conditional library and CLI checks completed against dependency contracts. Full native executable verification remains pending for 0.2.0-dev.

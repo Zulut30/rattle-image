@@ -9,7 +9,7 @@ A theorem has a boundary. This repository distinguishes four kinds of evidence.
 
 ## 0.2.0-dev
 
-The development executable passed 410 local CLI calls under QEMU, including 78 new [workflow checks](../tests/workflows.py). The updated API example passed. The library checks and the CLI sources compiled as a library passed their own theorem and MIR typing actions against dependency contracts. The independent AnTT model and the kernel negative control also passed. The full dependency and executable verdict for this revision is pending. No functional theorem covers segmentation or interpolation.
+The development executable passed 444 direct CLI calls under QEMU, including 78 [workflow checks](../tests/workflows.py) and 34 [artwork checks](../tests/art.py). The updated API example passed. The library checks and the CLI sources compiled as a library passed their own theorem and MIR typing actions against dependency contracts. The independent AnTT model and the kernel negative control also passed. The full dependency and executable verdict for this revision is pending. No functional theorem covers segmentation or interpolation.
 
 ## v0.1.0 reproduction record
 
@@ -65,6 +65,9 @@ The API example and both harnesses ran against the development build and again a
 | Image::detail | Alpha, zero strength and gray reference | Tested | [workflows](../tests/workflows.py) | python3 tests/workflows.py |
 | Image::upscale | Exact rational 2D convolution, gray, RGB and RGBA | Tested | [workflows](../tests/workflows.py) | python3 tests/workflows.py |
 | Image::upscale_pixel | Nearest against Pillow and size limits | Tested | [workflows](../tests/workflows.py) | python3 tests/workflows.py |
+| Image::lanczos, Image::long_edge | Direct floating-point convolution within one level, alpha, aspect ratio and 3× RGB sampling | Tested | [art tests](../tests/art.py) | python3 tests/art.py |
+| Image::cover | Centered and edge-aligned focal windows in both orientations | Tested | [art tests](../tests/art.py) | python3 tests/art.py |
+| Image::shape, Image::mask | Brute-force subpixel coverage, custom masks and existing opacity | Tested | [art tests](../tests/art.py) | python3 tests/art.py |
 | Image::pad | One-pixel border and placement | Tested | [vectors](../tests/vectors.py) | python3 tests/vectors.py |
 | Image::blur | Clipped windows and alpha | Tested | [tests](../tests/check.py) | python3 tests/check.py |
 | Image::pixelate | Partial blocks and alpha weighting | Tested | [vectors](../tests/vectors.py) | python3 tests/vectors.py |

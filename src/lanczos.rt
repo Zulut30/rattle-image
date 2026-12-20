@@ -1,0 +1,118 @@
+//! Separable Lanczos-3 with a widened low-pass kernel when shrinking.
+use crate::{Image, Error, size};
+use crate::upscale::straight;
+
+const ONE: i64 = 1048576;
+
+struct Filter {
+    first: usize,
+    weights: Vec<i64>,
+}
+
+fn sinc(x: f64) -> f64 {
+    if x == 0.0 { return 1.0; }
+    let t = x*3.141592653589793;
+    t.sin()/t
+}
+
+// Pixel centers live at 0.5, 1.5, ... . Keep only in-bounds samples and
+// normalize each filter to exactly ONE so constant colors stay constant.
+fn filters(src: usize, dst: usize, span: f64, focus: usize) -> Vec<Filter> {
+    let origin = (src as f64*focus as f64/100.0-span*0.5).max(0.0).min(src as f64-span);
+    let step = span/dst as f64;
+    let scale = step.max(1.0);
+    let mut result = Vec::new();
+    let mut taps = Vec::new();
+    for i in 0..dst {
+        let center = origin+(i as f64+0.5)*step-0.5;
+        let first = (center-3.0*scale).ceil().max(0.0) as usize;
+        let end = ((center+3.0*scale).floor() as usize+1).min(src);
+        taps.clear();
+        let mut total = 0.0;
+        for x in first..end {
+            let distance = (x as f64-center)/scale;
+            let value = sinc(distance)*sinc(distance/3.0);
+            taps.push(value);
+            total += value;
+        }
+        // Round the cumulative integral. The quantization error of a long
+        // downsampling window stays bounded even for thousands of taps.
+        let mut weights = Vec::new();
+        let mut cumulative = 0.0;
+        let mut previous = 0i64;
+        for j in 0..taps.len() {
+            cumulative += taps[j];
+            let current = (cumulative/total*ONE as f64).round() as i64;
+            weights.push(current-previous);
+            previous = current;
+        }
+        result.push(Filter { first, weights });
+    }
+    result
+}
+
+impl Image {
+    /// Stretch to exact dimensions. Use long_edge to preserve the whole frame.
+    pub fn lanczos(&self, w: usize, h: usize) -> Result<Image, Error> {
+        self.sample_region(w,h,self.w as f64,self.h as f64,50,50)
+    }
+
+    /// Preserve the aspect ratio, rounding the short side to the closest pixel.
+    pub fn long_edge(&self, side: usize) -> Result<Image, Error> {
+        if side == 0 || side > 16384 { return Err("long edge: 1..16384"); }
+        let big = self.w.max(self.h);
+        let w = ((self.w*side+big/2)/big).max(1);
+        let h = ((self.h*side+big/2)/big).max(1);
+        self.lanczos(w,h)
+    }
+
+    /// Fill a frame without stretching. The subject is at (fx,fy) percent of
+    /// the source. Shift the sampling window back inside the image at edges.
+    pub fn cover(&self, w: usize, h: usize, fx: usize, fy: usize) -> Result<Image, Error> {
+        size(w,h,self.c)?;
+        if fx > 100 || fy > 100 { return Err("focus requires X,Y percentages in 0..100"); }
+        let sw = (self.h as f64*w as f64/h as f64).min(self.w as f64);
+        let sh = (self.w as f64*h as f64/w as f64).min(self.h as f64);
+        self.sample_region(w,h,sw,sh,fx,fy)
+    }
+
+    fn sample_region(&self, w: usize, h: usize, sw: f64, sh: f64,
+                     fx: usize, fy: usize) -> Result<Image, Error> {
+        size(w,h,self.c)?;
+        if self.w == w && self.h == h { return Ok(self.clone()); }
+        let mut out = Image::new(w,h,self.c)?;
+        // Run the less expansive pass first. A single intermediate line is
+        // enough, including when resizing between very different aspect ratios.
+        let vertical = self.w*h <= self.h*w;
+        let (lines,across,n,stride,step) = if vertical {
+            (filters(self.h,h,sh,fy),filters(self.w,w,sw,fx),self.w,self.w,1)
+        } else {
+            (filters(self.w,w,sw,fx),filters(self.h,h,sh,fy),self.h,1,self.w)
+        };
+        let mut row = vec![[0i64;4];n];
+        for i in 0..lines.len() {
+            let a = &lines[i];
+            for u in 0..n {
+                let mut s = [0i64;4];
+                for k in 0..a.weights.len() {
+                    let p = self.at((a.first+k)*stride+u*step);
+                    let weight = a.weights[k]*p[3] as i64;
+                    s[3] += weight;
+                    for c in 0..3 { s[c] += weight*p[c] as i64; }
+                }
+                row[u] = s;
+            }
+            for j in 0..across.len() {
+                let b = &across[j];
+                let mut s = [0i64;4];
+                for k in 0..b.weights.len() {
+                    let p = row[b.first+k];
+                    for c in 0..4 { s[c] += b.weights[k]*p[c]; }
+                }
+                let index = if vertical { i*w+j } else { j*w+i };
+                out.put(index,straight(s,ONE*ONE));
+            }
+        }
+        Ok(out)
+    }
+}

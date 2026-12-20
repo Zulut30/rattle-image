@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rattle Art Cuts"
+  short_description: "Crop art into shaped PNGs or split a sheet into tiles"
+  default_prompt: "Use $rattle-art-cuts to make a round avatar and a rounded portrait card from this image."

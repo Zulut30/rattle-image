@@ -108,3 +108,6 @@ mod scramble;
 mod filters;
 mod cleanup;
 mod upscale;
+mod lanczos;
+mod shapes;
+pub use shapes::Shape;

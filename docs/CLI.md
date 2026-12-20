@@ -22,6 +22,11 @@ rimg --help
 | `--resize WxH`, `--nearest WxH` | Exact bilinear or nearest size. |
 | `--fit WxH`, `--thumbnail WxH` | Preserve aspect ratio inside a box. Only fit enlarges. |
 | `--crop X,Y,W,H`, `--pad N` | Strict top-left crop or equal border on all sides. Padding is black, transparent for RGBA. |
+| `--long-edge N` | Preserve the frame and aspect ratio with Lanczos-3. Round the short edge to the nearest pixel, minimum one. |
+| `--lanczos WxH` | Exact dimensions with Lanczos-3. Can change aspect ratio. |
+| `--cover WxH@X,Y` | Fill by cropping around focus coordinates in percent (0…100 each). Omit @X,Y for the center. |
+| `--shape NAME` | Apply a geometric mask to the current canvas and convert to RGBA. |
+| `--mask FILE` | Use the alpha of a matching RGBA image or the luminance of a gray/RGB image. |
 | `--shave N`, `--shave L,T,R,B` | Remove equal or individual margins in pixels. At least one pixel must remain. |
 | `--trim T` | Remove solid or transparent margins. Tolerance 0…255. A blank image keeps its original size. |
 | `--cutout T` | Clear the border-connected background to transparency in RGBA. Tolerance 0…255. Save as PNG or QOI to retain alpha. |
@@ -41,6 +46,42 @@ rimg --help
 | `--timings` | Print ns followed by read, decode, operations, encode and write times. |
 
 Exit 0 means success. Exit 1 means unequal pixels of matching layout. Exit 2 covers incompatible layouts, input, arguments and I/O errors. An OS failure or runtime abort can terminate the process separately. Verification counts pixels differing in any channel, including RGB under zero alpha. It does not compare metadata.
+
+## Artwork and masks
+
+Use `--long-edge 2048` for a whole image, including a portrait. Lanczos-3 estimates samples from the input. It preserves the framing and cannot recover lost details. For an RGB image at exactly 3×, pixel centers align with the original every third sample. A fractional ratio will generally change some values if scaled back.
+
+```sh
+rimg art.png large.png --long-edge 2048
+rimg art.png round.png --cover 1024x1024@50,35 --shape circle
+rimg art.png oval.png --cover 820x1024 --shape ellipse
+rimg art.png card.png --cover 1080x1350 --shape rounded:68
+rimg art.png badge.png --cover 1200x1040 --shape hexagon
+rimg art.png gem.png --cover 768x768 --shape diamond
+rimg art.png custom.png --cover 1024x1024 --mask silhouette.png
+```
+
+Focus is measured on the current image from the top left. The crop slides inside the source near its edges. Apply `--crop X,Y,W,H` first to isolate a smaller detail. Circle uses the short diameter, ellipse fills the frame and a rounded rectangle takes a pixel radius at most half the short side. Geometric masks use 8 × 8 subpixel coverage along boundaries. A custom mask must match the current dimensions. White or opaque keeps the source and black or transparent clears it. RGBA masks always use alpha, even if the alpha is entirely opaque. Use `--channels 1` on a separate template copy for luminance. Masks multiply existing opacity. Choose PNG or QOI for transparency.
+
+### Multiple crops from a single file
+
+The optional helper accepts external input paths, stages temporary files and calls the built Rattle CLI for all pixel work. It supports the same inputs as folder jobs. Use an unused output location. It stops on errors and preserves earlier results.
+
+```sh
+python3 scripts/art.py art.png
+python3 scripts/art.py art.png whole.png --long-edge 2048
+python3 scripts/art.py sheet.png tiles --grid 3x2
+python3 scripts/art.py art.png exports --plan recipes.json
+```
+
+Grid dimensions are columns then rows. Shared integer boundaries retain edge pixels. A plan maps simple PNG filenames to argument lists. Each job starts from the original input. Mask paths are relative to the plan file.
+
+```json
+{
+  "circle.png": ["--cover","1024x1024@50,35","--shape","circle"],
+  "detail.png": ["--crop","40,20,96,96","--upscale-pixel","3"]
+}
+```
 
 ## Batch processing
 

@@ -1,7 +1,7 @@
 #![targets("x86_64-linux")]
 #![dialect(Rust)]
 
-use raster::{Image, Error, Sampling, Tone};
+use raster::{Image, Error, Sampling, Shape, Tone};
 use std::io::Read;
 use std::time::Instant;
 
@@ -19,6 +19,8 @@ For raw input append --raw WxHxC immediately after the paths.
 Batch skips subdirectories, symlinks and raw files. Existing outputs are protected.
 Operations run left to right. Output extension selects the encoder.
   --resize WxH     --nearest WxH   --fit WxH       --thumbnail WxH
+  --shape circle|ellipse|rounded:R|diamond|hexagon   --mask FILE
+  --long-edge N    --lanczos WxH   --cover WxH[@X,Y]
   --crop X,Y,W,H   --pad N         --rotate DEG    --flip h|v
   --shave N|L,T,R,B    --trim 0..255    --cutout 0..255    --detail 0..200
   --upscale 2|3|4      --upscale-pixel 2|3|4
@@ -34,6 +36,10 @@ Operations run left to right. Output extension selects the encoder.
 --cutout clears the edge-connected background, keeping enclosed details.
 Start with tolerance 0 for exact backgrounds or 12 for slight variations.
 --upscale uses bicubic interpolation. --upscale-pixel keeps exact pixels.
+--long-edge preserves the full frame using Lanczos-3. --cover fills a frame
+by cropping around an optional focus in percent (example: 512x512@50,30).
+Apply shapes after cropping. Use a matching RGBA alpha or gray/RGB luminance
+mask for custom outlines. Save as PNG or QOI to preserve transparency.
 Each step allows 16384 pixels per side and 16777216 pixels in total.
 
 Example: rimg batch input output --format png --cutout 12 --trim 0 --upscale 2");
@@ -112,6 +118,34 @@ fn apply(im: &mut Image, op: &str, arg: &str) -> Result<(), Error> {
                 _ => im.fit(w,h,op == "--fit")?,
             };
         }
+        "--shape" => {
+            let shape = match arg {
+                "circle" => Shape::Circle,
+                "ellipse" => Shape::Ellipse,
+                "diamond" => Shape::Diamond,
+                "hexagon" => Shape::Hexagon,
+                _ => {
+                    let r = arg.strip_prefix("rounded:").ok_or("unknown shape")?;
+                    Shape::Rounded(number(r)?)
+                }
+            };
+            im.shape(shape)?;
+        }
+        "--mask" => {
+            let template = decode(arg,read_file(arg)?,"")?;
+            im.mask(&template)?;
+        }
+        "--long-edge" => *im = im.long_edge(number(arg)?)?,
+        "--lanczos" => {
+            let (w,h) = pair(arg)?;
+            *im = im.lanczos(w,h)?;
+        }
+        "--cover" => {
+            let (dims,focus) = arg.split_once('@').unwrap_or((arg,"50,50"));
+            let (w,h) = pair(dims)?;
+            let (x,y) = focus.split_once(',').ok_or("expected focus X,Y in percent")?;
+            *im = im.cover(w,h,number(x)?,number(y)?)?;
+        }
         "--crop" => {
             let (x,y,w,h) = quad(arg)?;
             *im = im.crop(x,y,w,h)?;
@@ -156,7 +190,7 @@ fn apply(im: &mut Image, op: &str, arg: &str) -> Result<(), Error> {
 
 fn transform(im: &mut Image, args: &[String], output: &str, batch: bool) -> Result<bool, Error> {
     let mut timings = false;
-    let mut cutout = false;
+    let mut masked = false;
     let mut i = 0;
     while i < args.len() {
         let op = args[i].as_str();
@@ -166,7 +200,7 @@ fn transform(im: &mut Image, args: &[String], output: &str, batch: bool) -> Resu
             timings = true;
             continue;
         }
-        if op == "--cutout" { cutout = true; }
+        if matches!(op, "--shape" | "--mask" | "--cutout") { masked = true; }
         let mut arg = "";
         match op {
             "--invert" | "--sepia" | "--grayscale" | "--sobel" | "--sharpen" | "--scramble" | "--restore" => {}
@@ -178,9 +212,9 @@ fn transform(im: &mut Image, args: &[String], output: &str, batch: bool) -> Resu
         }
         apply(im,op,arg)?;
     }
-    if cutout && im.channels() == 4 &&
+    if masked && im.channels() == 4 &&
        (output.ends_with(".ppm") || output.ends_with(".pgm") || output.ends_with(".rgb")) {
-        return Err("cutout needs alpha output, use PNG or QOI");
+        return Err("masked image needs alpha output, use PNG or QOI");
     }
     Ok(timings)
 }

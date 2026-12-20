@@ -36,6 +36,18 @@ The [pixel operations](src), [PNG and QOI codecs](codecs/src) and [command-line 
 
 The development version is **0.2.0-dev**. The [native Bazel build](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) passed Rattle’s executable safety check for **v0.1.0**. The quick development build skips proofs. Use trusted files.
 
+## Resize artwork and cut transparent PNGs
+
+Use Lanczos-3 for a specific long edge or fill a frame around a subject. In these examples, the subject is at 50% across and 35% down. Both axes start at the upper left.
+
+```sh
+rimg assets/gallery/summit.png full.png --long-edge 2048
+rimg assets/gallery/summit.png avatar.png --cover 1024x1024@50,35 --shape circle
+rimg assets/gallery/summit.png card.png --cover 1080x1350@50,35 --shape rounded:68
+```
+
+The [artwork guide](docs/CLI.md#artwork-and-masks) covers custom masks, grid slicing and exporting multiple shapes from one file. The optional Codex skills [rattle-upscale](skills/rattle-upscale/SKILL.md) and [rattle-art-cuts](skills/rattle-art-cuts/SKILL.md) use the same CLI. They require the built program. All image operations run locally in Rattle.
+
 ## Process a folder with Rattle
 
 Build the development CLI using the [quick start](#quick-start). These recipes need 0.2.0-dev. Try the included camera or replace the input folder with your own PNG, QOI, PPM and PGM files.
@@ -117,7 +129,7 @@ Try a before and after slider for [Sobel edges](https://zulut30.github.io/rattle
 
 AnTT checked a pointwise proof that the two maps cancel for arbitrary in-bounds coordinates and pixel labels. Rattle checked six total scalar kernels against core contracts. Bazel checked the three libraries against dependency contracts. The v0.1.0 native Bazel run also checked the dependency graph and the linked CLI verdict. The exact pixel results of the raster loop, decoders and CLI rely on tests. The compiler came from two matching hash-pinned builds, with an independent source bootstrap still pending. [Function-level evidence and limits](docs/VERIFICATION.md)
 
-The 0.2.0-dev development build passed 410 CLI invocations including 78 [workflow tests](tests/workflows.py). The library and CLI source checks passed against dependency contracts. A full native verdict for this version is pending. [Run the tests and library checks](docs/BUILD.md#tests-and-checks)
+The 0.2.0-dev development build passed 444 direct CLI invocations including 78 [workflow tests](tests/workflows.py) and 34 [artwork checks](tests/art.py). The library and CLI source checks passed against dependency contracts. A full native verdict for this version is pending. [Run the tests and library checks](docs/BUILD.md#tests-and-checks)
 
 ## Benchmarks
 

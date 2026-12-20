@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rattle Upscale"
+  short_description: "Resize artwork while preserving the full frame"
+  default_prompt: "Use $rattle-upscale to enlarge this artwork to a 2048-pixel long edge with its composition intact."

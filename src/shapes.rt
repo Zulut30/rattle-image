@@ -1,0 +1,91 @@
+//! Geometric alpha masks in the coordinate system of the current image.
+use crate::{Error, Image, luma};
+
+#[derive(Clone, Copy)]
+pub enum Shape {
+    Circle,
+    Ellipse,
+    Rounded(usize),
+    Diamond,
+    Hexagon,
+}
+
+// Eight subsamples on each axis. Distances are doubled to put both the
+// center and every subpixel on integer coordinates, including odd sizes.
+const S: usize = 8;
+
+fn inside(shape: Shape, x: usize, y: usize, w: usize, h: usize) -> bool {
+    match shape {
+        Shape::Circle => x*x+y*y <= w.min(h)*w.min(h),
+        Shape::Ellipse => {
+            // w*h <= S*S*16777216, so even two squared products fit u64.
+            let u = x*h;
+            let v = y*w;
+            u*u+v*v <= (w*h)*(w*h)
+        }
+        Shape::Rounded(radius) => {
+            let r = 2*radius*S;
+            let u = x.saturating_sub(w-r);
+            let v = y.saturating_sub(h-r);
+            u*u+v*v <= r*r
+        }
+        Shape::Diamond => x*h+y*w <= w*h,
+        Shape::Hexagon => 2*x*h+y*w <= 2*w*h,
+    }
+}
+
+fn coverage(shape: Shape, x: usize, y: usize, w: usize, h: usize) -> usize {
+    let cx = (2*x+1)*S;
+    let cy = (2*y+1)*S;
+    let dx = cx.abs_diff(w);
+    let dy = cy.abs_diff(h);
+    // These masks are symmetric and monotone in each absolute distance.
+    // Supersample boundary pixels only.
+    if inside(shape,dx+S,dy+S,w,h) { return S*S; }
+    if !inside(shape,dx.saturating_sub(S),dy.saturating_sub(S),w,h) { return 0; }
+    let mut count = 0;
+    for j in 0..S {
+        let v = (cy-S+2*j+1).abs_diff(h);
+        for i in 0..S {
+            let u = (cx-S+2*i+1).abs_diff(w);
+            if inside(shape,u,v,w,h) { count += 1; }
+        }
+    }
+    count
+}
+
+impl Image {
+    fn apply_coverage(&mut self, i: usize, amount: usize, full: usize) {
+        if amount == full { return; }
+        let a = (self.data[4*i+3] as usize*amount+full/2)/full;
+        if a == 0 { self.put(i,[0;4]); }
+        else { self.data[4*i+3] = a as u8; }
+    }
+
+    /// Clip the current canvas in place. Preserve straight RGB at partial edges.
+    pub fn shape(&mut self, shape: Shape) -> Result<(), Error> {
+        if let Shape::Rounded(r) = shape {
+            if r > self.w.min(self.h)/2 { return Err("corner radius exceeds half the short side"); }
+        }
+        self.convert(4)?;
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let count = coverage(shape,x,y,self.w*S,self.h*S);
+                self.apply_coverage(y*self.w+x,count,S*S);
+            }
+        }
+        Ok(())
+    }
+
+    /// RGBA templates supply their alpha. RGB and gray supply luminance.
+    pub fn mask(&mut self, template: &Image) -> Result<(), Error> {
+        if (template.w,template.h) != (self.w,self.h) { return Err("mask and image dimensions must match"); }
+        self.convert(4)?;
+        for i in 0..self.w*self.h {
+            let p = template.at(i);
+            let value = if template.c == 4 { p[3] } else { luma(p) };
+            self.apply_coverage(i,value as usize,255);
+        }
+        Ok(())
+    }
+}

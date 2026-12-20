@@ -37,6 +37,12 @@ fn catalog(input: &Image) -> Result<Image, raster::Error> {
 - [Upscaling](../src/upscale.rt) returns a new image with the original channel count. `upscale_pixel(factor)` uses nearest neighbors. `upscale(factor)` uses a separable Catmull–Rom cubic with four replicated-edge samples on each axis. Both require a factor from 2 through 4 and validate the destination before allocating it.
 - Sample center i maps to (i+½)/factor−½. With d = 2 × factor, integer weights on each axis sum to 2d³. Accumulate alpha and color times alpha in signed 64-bit integers, caching four horizontally filtered rows. Normalize color by the unrounded weighted alpha and alpha by the squared axis weight sum. Round to nearest with ties up and clamp to bytes. Return transparent black when the final alpha rounds to zero. Negative lobes can create slight halos near strong contrast.
 
+## Framing and transparency
+
+`Image::lanczos(w,h)`, `Image::long_edge(side)` and `Image::cover(w,h,fx,fy)` return new images. [Lanczos-3](../src/lanczos.rt) uses center-aligned sinc(x) × sinc(x/3) over a radius of three, widening the support on each shrinking axis. Out-of-bounds taps are excluded. Successive differences of the rounded cumulative weights sum to 2²⁰. A temporary row stores signed premultiplied color and alpha until the other axis completes. Color is interpolated on encoded values. Negative lobes can create ringing near sharp edges.
+
+`Image::shape(Shape)` and `Image::mask(&template)` mutate in place and convert to RGBA. The [shape module](../src/shapes.rt) exports Circle, Ellipse, Rounded(radius), Diamond and Hexagon. For each covered pixel the old alpha is multiplied by the coverage fraction and rounded. Partially covered pixels keep their original straight color. Fully cut pixels are transparent black.
+
 ## Sample math
 
 Work on encoded byte values. Clamp final color values to [0,255]. Integer division truncates toward zero unless rounding is specified. Round nonnegative ratios to nearest, ties up, by adding half the denominator before division. Alpha stays unchanged except where described. Intensity Y is round((299R+587G+114B)/1000).
