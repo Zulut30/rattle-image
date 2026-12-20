@@ -1,12 +1,15 @@
-import {cpSync, readFileSync, writeFileSync} from 'node:fs';
+import {cpSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs';
 const read = f => JSON.parse(readFileSync(f,'utf8'));
 const repo = process.env.GITHUB_REPOSITORY || '';
 if (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo)) throw Error('Invalid repository name');
 const files = ['index.html','style.css','../assets/gallery','../assets/logo.svg','../assets/social-preview.png',
                '../assets/demo.mp4','../benchmarks/results.json','../docs'];
 for (const f of files) cpSync(f,'dist/'+f.split('/').pop(),{recursive:true});
+const mediaDir='dist/gallery/media/';
+const mediaBytes=Object.fromEntries(readdirSync(mediaDir).filter(f=>/\.(png|jpg|json|csv)$/.test(f))
+  .map(f=>[f,statSync(mediaDir+f).size]));
 writeFileSync('dist/data.js',Object.entries({
-  mediaSamples:Object.fromEntries(['ocr','reviewed','face','subject','compression','lossless','sizes'].map(k=>[k,read('dist/gallery/media/'+k+'.json')])),
+  mediaSamples:{bytes:mediaBytes,...Object.fromEntries(['ocr','reviewed','face','subject','compression','lossless','sizes'].map(k=>[k,read(mediaDir+k+'.json')]))},
   artPlan:read('dist/gallery/art/plan.json'),
   recipes:read('dist/gallery/batch/recipes.json'),
   plates:read('dist/gallery/index.json'),timings:read('dist/results.json'),repo
@@ -17,7 +20,6 @@ writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlse
 
 // Render the local, reviewed Markdown and link its evidence directly on the static site.
 import {marked} from 'marked';
-import {readdirSync} from 'node:fs';
 for (const part of ['src','checks','codecs/src','cli/src','examples/src','kernels/src','kernels/proofs','model/src','tests']) {
   cpSync('../'+part,'dist/'+part,{recursive:true,filter:f=>!f.includes('__pycache__')});
 }

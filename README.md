@@ -20,13 +20,15 @@
 
 ## Rattle Media for Codex
 
-[Open the before and after gallery](https://zulut30.github.io/rattle-image/#media) · [Install `$rattle-media`](docs/MEDIA.md#install) · [Try the skill](skills/rattle-media/SKILL.md)
+[Character cutouts](https://zulut30.github.io/rattle-image/?media=edit#media) · [Image compression](https://zulut30.github.io/rattle-image/?media=web#media) · [Install `$rattle-media`](docs/MEDIA.md#install) · [Try the skill](skills/rattle-media/SKILL.md)
 
-| Single pass | Automatic detail | Automatic mask, glow and frame |
-| --- | --- | --- |
-| [![Single pass retains the head and clasp](assets/gallery/media/salient.png)](https://zulut30.github.io/rattle-image/?media=compare#media) | [![IS-Net cutout keeps the body, scarf and whiskers](assets/gallery/media/edited.png)](https://zulut30.github.io/rattle-image/?media=whole#media) | [![Automatic cutout composited on a warm backdrop](assets/gallery/media/framed.png)](https://zulut30.github.io/rattle-image/?media=frame#media) |
+### Automatic cutouts before and after
 
-The automatic detail model keeps the whiskers and scarf while removing the rocks at the bottom of this illustration. The [rendering script](scripts/render-media.sh) uses the same unedited silhouette for the glow and frame. [Compare with the two-pass model](https://zulut30.github.io/rattle-image/?media=edit#media) or inspect the cutout on [dark](assets/gallery/media/dark.png) and [light](assets/gallery/media/light.png) backgrounds.
+**Left · Previous two-pass mask** &nbsp; / &nbsp; **Right · IS-Net detail mask**
+
+[![The previous mask includes rocks and foliage. The new cutout preserves the whiskers and scarf and removes the rocks.](assets/gallery/media/compare-cut.png)](https://zulut30.github.io/rattle-image/?media=edit#media)
+
+Both masks come from the [same illustration](assets/gallery/art/panda.png) with no hand edits. Check the [whiskers at 3.5×](https://zulut30.github.io/rattle-image/?media=whiskers#media), switch between [dark and light backgrounds](https://zulut30.github.io/rattle-image/?media=proof#media) or inspect [hair in a portrait](https://zulut30.github.io/rattle-image/?media=hair#media). Download the [old cutout](assets/gallery/media/whole.png), [new transparent PNG](assets/gallery/media/edited.png) or [grayscale mask](assets/gallery/media/refined-mask.png).
 
 ```sh
 # Add detailed cutouts to an existing installation with the vision tools ready
@@ -44,6 +46,21 @@ python3 scripts/studio.py cut assets/gallery/art/panda.png output/detail --subje
 
 ### Smaller web exports
 
+**2K before and after** · The 2048 × 1365 source went from 3.89 MB to 0.73 MB. Both sides show the same crop. The JPEG uses quality 84 and full 4:4:4 color. Compression is lossy.
+
+[![Left, original PNG. Right, adaptive JPEG. Compare the fur, eyes and fine whiskers.](assets/gallery/media/compare-web.png)](https://zulut30.github.io/rattle-image/?media=detail#media)
+
+| Drag to compare | Before | After | Saved |
+| --- | ---: | ---: | ---: |
+| [2K artwork](https://zulut30.github.io/rattle-image/?media=web#media) | [3.89 MB PNG](assets/gallery/art/panda-2k.png) | [0.73 MB JPEG](assets/gallery/media/web.jpg) | 81.2% |
+| [Previous vs adaptive JPEG](https://zulut30.github.io/rattle-image/?media=adaptive#media) | [1.01 MB · Q92](assets/gallery/media/web-q92.jpg) | [0.73 MB · Q84](assets/gallery/media/web.jpg) | 27.5% |
+| [Transparent frame](https://zulut30.github.io/rattle-image/?media=alpha#media) | [270,311 bytes](assets/gallery/media/frame-before.png) | [4,963 bytes](assets/gallery/media/frame.png) | 98.2% |
+| [Protected lettering](https://zulut30.github.io/rattle-image/?media=text-safe#media) | [36,181 bytes](assets/gallery/media/captions.png) | [34,631 bytes](assets/gallery/media/captions-optimized.png) | 4.3% |
+
+The [frame cleanup](docs/MEDIA.md#transparent-layers) only changes RGB under completely transparent pixels. The caption example stays pixel-exact. Both examples are separate from the batch below.
+
+### Batch results
+
 On the same **20 gallery PNGs** in `assets/gallery/art` and its `sr` folder, each processed separately, the two modes produced the following results. Actual savings depend on the input.
 
 | Mode | Input | Output | Saved |
@@ -51,11 +68,13 @@ On the same **20 gallery PNGs** in `assets/gallery/art` and its `sr` folder, eac
 | [Lossless PNG](assets/gallery/media/lossless.json) | 26.18 MB | 23.00 MB | 12.1% |
 | [Web · adaptive](assets/gallery/media/compression.json) | 26.18 MB | 8.36 MB | 68.1% |
 
-A transparent [frame](assets/gallery/media/frame.png) went from 270,311 to 4,963 bytes with [optional hidden RGB cleanup](docs/MEDIA.md#transparent-layers). This separate result is outside the 20-file benchmark. The 2K panda went from 3.89 MB to 0.73 MB at quality 84. Web mode exported 13 lossy JPEGs with full 4:4:4 color and retained seven PNGs. [Inspect matching 2K details](https://zulut30.github.io/rattle-image/?media=detail#media) or download the [original](assets/gallery/art/panda-2k.png) and [JPEG](assets/gallery/media/web.jpg). PNG remains the default for pixel-exact work. Neither workflow overwrites the source.
+Web mode exported 13 lossy JPEGs and kept seven PNGs. The [previous web batch](https://github.com/Zulut30/rattle-image/blob/728aa9331945942e64e5f0242aa51fcf141196f5/assets/gallery/media/compression.json) took 9.10 MB. Adaptive encoding saved another 737,106 bytes. Use [lossless PNG](https://zulut30.github.io/rattle-image/?media=png#media) for pixel-exact work.
 
 ```sh
 python3 scripts/studio.py optimize assets/gallery/art output/web --web
 python3 scripts/studio.py optimize assets/gallery/art/sr output/web-sr --web
+python3 scripts/studio.py optimize assets/gallery/media/captions.png output/labels --web --protect-text
+python3 scripts/studio.py optimize assets/gallery/media/frame-before.png output/frames --clear-hidden
 ```
 
 ## Neural upscaling before and after

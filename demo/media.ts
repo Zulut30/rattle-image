@@ -5,7 +5,7 @@ type Totals = {before:number,after:number,saved:number,files:{source:string,befo
 declare const mediaSamples: {
     ocr:Record<string,Analysis>,reviewed:Record<string,Analysis>,
     face:Record<string,Analysis>,subject:Record<string,Analysis>,
-    compression:Totals,lossless:Totals,sizes:Record<string,string>
+    compression:Totals,lossless:Totals,sizes:Record<string,string>,bytes:Record<string,number>
 };
 type Comparison = {
     key:string, label:string, title:string, note:string, prompt:string, left:string, right:string,
@@ -20,23 +20,29 @@ const textSample=mediaSamples.ocr['captions.png'];
 const reviewed=mediaSamples.reviewed['captions.png'];
 const jpg=mediaSamples.compression.files.find(f=>f.source.endsWith('/panda-2k.png'))!;
 const mb=(n:number)=>(n/1e6).toFixed(2)+' MB';
+const kb=(n:number)=>(n/1000).toFixed(1)+' KB';
+const bytes=mediaSamples.bytes;
+const saved=(before:number,after:number)=>(100*(before-after)/before).toFixed(1)+'%';
 const examples:Record<string,Comparison[]>={
     cut:[
       {key:'whole',label:'Full subject',title:'Keep the whiskers.',left:original,right:'edited.png',before:'Source',after:'Detail',position:44,
        note:'IS-Net finds the subject at 1024 px. Rattle follows fine edges at source resolution and reduces background color on translucent strands. No manual mask edits.',
        prompt:'Cut out the whole red panda from assets/gallery/art/panda.png. Use --subject detail --proof. Show the transparent PNG and its mask.',data:'refined-mask.png',link:'Inspect mask'},
-      {key:'compare',label:'Single pass',title:'Beyond the head.',left:'salient.png',right:'whole.png',before:'Single pass',after:'Two passes',position:48,
-       note:'The single pass picked out the face and clasp. Compare it with the full subject at the same scale. Neither mask has manual edits.',
-       prompt:'Compare --subject salient with --subject whole on assets/gallery/art/panda.png. Show both masks.',data:'salient.png',link:'Single pass PNG'},
       {key:'edit',label:'Old vs new',title:'Check the edges.',left:'whole.png',right:'edited.png',before:'Two passes',after:'Detail',position:30,
        note:'Look below the scarf and along the shoulder. The new automatic mask removes the rocks and keeps the fine whiskers. Both cuts use the same source.',
        prompt:'Compare --subject whole and --subject detail on assets/gallery/art/panda.png without manual edits.',data:'mask.png',link:'Two-pass mask'},
+      {key:'whiskers',label:'Whiskers',title:'Follow each strand.',left:'whole.png',right:'edited.png',before:'Two passes',after:'Detail',position:52,
+       note:'Both cutouts are enlarged 3.5× here. Move the divider across the right cheek to see which whiskers survive the automatic mask.',
+       prompt:'Compare --subject whole and --subject detail on assets/gallery/art/panda.png. Show the same close-up of the whiskers in each cut.',data:'refined-mask.png',link:'Detail mask'},
       {key:'proof',label:'Dark / light',title:'Check for halos.',left:'dark.png',right:'light.png',before:'Dark',after:'Light',position:56,
        note:'The same transparent cutout on two solid backgrounds makes leftover color and missing hair easier to spot.',
        prompt:'Show both --proof backgrounds for the automatic detail cutout of assets/gallery/art/panda.png.',data:'edited.png',link:'Transparent PNG'},
       {key:'hair',label:'Portrait',title:'Hair and helmet.',left:'astronaut.png',right:'portrait-cut.png',size:portraitSample.size,before:'Source',after:'Detail',position:35,
        note:'The model keeps the suit and helmet in this portrait of Eileen Collins. Check fine hair against the checkerboard. Photo courtesy of NASA.',
-       prompt:'Cut out assets/gallery/media/astronaut.png with --subject detail --proof and no manual edits.',data:'astronaut.png',link:'Original PNG'}
+       prompt:'Cut out assets/gallery/media/astronaut.png with --subject detail --proof and no manual edits.',data:'portrait-cut.png',link:'Open cutout'},
+      {key:'compare',label:'Single pass',title:'Beyond the head.',left:'salient.png',right:'whole.png',before:'Single pass',after:'Two passes',position:48,
+       note:'The single pass picked out the face and clasp. Compare it with the full subject at the same scale. Neither mask has manual edits.',
+       prompt:'Compare --subject salient with --subject whole on assets/gallery/art/panda.png. Show both masks.',data:'mask.png',link:'Two-pass mask'}
     ],
     layers:[
       {key:'frame',label:'Frame',title:'Finish the card.',left:'layer.png',right:'framed.png',size:'660x460',before:'Composite',after:'Gold frame',
@@ -89,13 +95,25 @@ const examples:Record<string,Comparison[]>={
       ...[false,true].map(detail=>({key:detail?'detail':'web',label:detail?'Eye detail':'2K web',title:'Same dimensions.',left:'gallery/art/panda-2k.png',right:'web.jpg',size:'2048x1365',before:mb(jpg.before)+' PNG',after:mb(jpg.after)+' JPEG',detail,
         note:'Adaptive quality selected 84 for this 4:4:4 JPEG. This export is lossy. Compare the fur at higher magnification.',
         prompt:'Optimize assets/gallery/art with --web. Keep transparent PNGs lossless and report byte savings.',data:'compression.json',link:'Web report'})),
-      {key:'png',label:'Lossless',title:'Identical pixels.',left:'gallery/art/panda-2k.png',right:'lossless.png',size:'2048x1365',before:'Original PNG',after:'Recompressed PNG',
+      {key:'adaptive',label:'Old vs new',title:'Compare two JPEGs.',left:'web-q92.jpg',right:'web.jpg',size:'2048x1365',detail:true,
+       before:mb(bytes['web-q92.jpg'])+' · Q92',after:mb(jpg.after)+' · Q84',
+       note:'The previous encoder used quality 92 for every image. The new encoder picked 84 for this one. Compare the eye reflections in the same 2K crop. Both files are lossy.',
+       prompt:'Compare assets/gallery/media/web-q92.jpg with the adaptive --web export of assets/gallery/art/panda-2k.png. Report file sizes and inspect the fur.',data:'compression.json',link:'Web report'},
+      {key:'alpha',label:'Transparent frame',title:'An empty center.',left:'frame-before.png',right:'frame.png',size:'660x460',
+       before:kb(bytes['frame-before.png']),after:kb(bytes['frame.png']),
+       note:'Both frames look identical. Removing hidden RGB from fully transparent pixels leaves every visible color and alpha value intact. Keep the original for editing.',
+       prompt:'Optimize assets/gallery/media/frame-before.png with --clear-hidden. Report cleared_pixels and check the visible frame.',data:'docs/MEDIA.html#transparent-layers',link:'Hidden RGB guide'},
+      {key:'text-safe',label:'Text protection',title:'Keep lettering sharp.',left:'captions.png',right:'captions-optimized.png',size:textSample.size,
+       before:kb(bytes['captions.png']),after:kb(bytes['captions-optimized.png']),
+       note:'The detector found seven text regions, so --protect-text kept this image as a lossless PNG. Check the fine lettering and accents on both sides.',
+       prompt:'Optimize assets/gallery/media/captions.png with --web --protect-text. Report the detected regions and verify the PNG is lossless.',data:'ocr.json',link:'Text regions'},
+      {key:'png',label:'Lossless',title:'Identical pixels.',left:'gallery/art/panda-2k.png',right:'lossless.png',size:'2048x1365',before:mb(jpg.before)+' PNG',after:mb(bytes['lossless.png'])+' PNG',
        note:'The pixel values and metadata match. The encoder tries multiple row filters and keeps the original if no candidate is smaller.',
        prompt:'Losslessly optimize the PNGs in assets/gallery/art. Preserve the originals and return the savings report.',data:'lossless.json',link:'PNG report'}
     ]
 };
 function mediaPath(file:string) {
-    return /^(https:|gallery\/)/.test(file)? file : mediaRoot+file;
+    return /^(https:|gallery\/|docs\/)/.test(file)? file : mediaRoot+file+'?v='+bytes[file];
 }
 const rangeMedia=el<HTMLInputElement>('media-slider');
 function splitMedia(n:number) {
@@ -121,6 +139,7 @@ function showMedia(tool:string,item:Comparison,update=false) {
     info.replaceChildren();
     frame.classList.toggle('paired',paired);
     frame.classList.toggle('closeup',Boolean(item.detail));
+    frame.classList.toggle('whiskers',item.key==='whiskers');
     frame.style.aspectRatio=paired?'3/2':item.detail?'3/2':w+'/'+h;
     frame.style.maxWidth=paired?'100%':'min(100%,'+(w/h*550)+'px)';
     el('media-slider').hidden=paired;
@@ -139,8 +158,12 @@ function showMedia(tool:string,item:Comparison,update=false) {
     link.href=mediaPath(item.data);
     link.textContent=item.link+' ↗';
     const download=el<HTMLAnchorElement>('media-get');
+    const source=el<HTMLAnchorElement>('media-source');
+    source.hidden=tool!=='cut' && tool!=='compress';
+    source.href=mediaPath(item.left);
     download.href=mediaPath(transcript?'reviewed.csv':detection?item.data:item.right);
-    download.textContent=transcript?'Reviewed CSV ↓':detection?'Save JSON ↓':item.key==='outpaint'?'Save preview ↓':item.right.endsWith('jpg')?'Save JPEG ↓':'Save PNG ↓';
+    download.textContent=transcript?'Reviewed CSV ↓':detection?'Save JSON ↓':item.key==='outpaint'?'Save preview ↓':
+        (source.hidden?'Save ':'After ')+(item.right.endsWith('jpg')?'JPEG':'PNG')+' ↓';
     const boxes=el('media-boxes');
     boxes.replaceChildren();
     for(const area of item.boxes||[]) {
@@ -155,8 +178,16 @@ function showMedia(tool:string,item:Comparison,update=false) {
         info.append(row);
     }
     if(tool==='compress'){
-        const report=item.key==='png'?mediaSamples.lossless:mediaSamples.compression;
-        info.textContent=report.files.length+' gallery files · '+mb(report.before)+' → '+mb(report.after)+' · '+(100*report.saved/report.before).toFixed(1)+'% saved';
+        const before=item.left.startsWith('gallery/')?jpg.before:bytes[item.left];
+        const after=bytes[item.right];
+        const stat=document.createElement('strong');
+        stat.className='savings';
+        stat.textContent=saved(before,after)+' smaller · '+(before-after).toLocaleString('en-US')+' bytes saved';
+        info.append(stat);
+        if(['web','detail','png'].includes(item.key)){
+            const report=item.key==='png'?mediaSamples.lossless:mediaSamples.compression;
+            info.append(report.files.length+' gallery files · '+mb(report.before)+' → '+mb(report.after)+' · '+saved(report.before,report.after)+' saved');
+        }
     }
     if(tool==='expand'){
         const a=document.createElement('a');

@@ -22,10 +22,10 @@
   {"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Rattle Image","codeRepository":"https://github.com/Zulut30/rattle-image","url":"https://zulut30.github.io/rattle-image/","programmingLanguage":"Rattle","description":"An independent image processing library and CLI in Rattle with Real-ESRGAN neural upscaling, Lanczos-3, PNG, JPEG output, QOI, OCR, the rattle-media Codex skill and AnTT proofs for selected kernels.","license":"https://github.com/Zulut30/rattle-image/blob/main/LICENSE","image":"https://zulut30.github.io/rattle-image/social-preview.png"}
   </script>
   <link rel="icon" href="logo.svg">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="data.js"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="data.js?v=3"></script>
   <script defer src="main.js"></script>
-  <script defer src="media.js"></script>
+  <script defer src="media.js?v=3"></script>
 </head>
 <body>
 <header><nav>
@@ -38,14 +38,15 @@
     <div class="media-intro">
       <div><small>Rattle Image / Codex skill</small>
         <h1 id="media-title">From artwork to assets<span>.</span></h1>
-        <p>Compare real exports from the Rattle CLI. Drag the divider to inspect the edges.</p>
+        <p>Drag the divider to check fine whiskers. Try Compress to compare a 2K PNG with its smaller web copy.</p>
       </div>
       <a class="media-install" href="#media-install">Install $rattle-media ↘</a>
     </div>
     <div id="media-tabs" role="group" aria-label="Media tools">
-      <button data-tool="cut" aria-pressed="true">Cutout</button><button data-tool="layers">Layers</button>
+      <button data-tool="cut" aria-pressed="true">Cutout</button><button data-tool="compress">Compress</button>
+      <button data-tool="layers">Layers</button>
       <button data-tool="detect">Detection</button><button data-tool="ocr">OCR</button>
-      <button data-tool="covers">Covers</button><button data-tool="expand">Expand</button><button data-tool="compress">Compress</button>
+      <button data-tool="covers">Covers</button><button data-tool="expand">Expand</button>
     </div>
     <div class="media-grid">
       <div class="canvas">
@@ -60,7 +61,10 @@
           <div role="group" aria-label="Comparison view" class="switch">
             <button data-split="100">Before</button><button data-split="44" aria-pressed="true">Split</button><button data-split="0">After</button>
           </div>
-          <a id="media-get" href="gallery/media/edited.png" download>Download PNG ↓</a>
+          <div class="media-files">
+            <a id="media-source" href="gallery/art/panda.png" download>Before ↓</a>
+            <a id="media-get" href="gallery/media/edited.png" download>After PNG ↓</a>
+          </div>
         </div>
       </div>
       <aside class="media-panel">

@@ -17,6 +17,7 @@ render "$tmp/whole.png" "$m/mask.png" --optimize
 render analyze "$src" .cache/vision objects --subject detail --mask-out "$tmp/detail.png"
 render "$tmp/detail.png" "$m/refined-mask.png" --optimize
 render "$src" "$m/edited.png" --clean-mask "$m/refined-mask.png" --optimize
+render "$m/whole.png" "$m/compare-cut.png" --canvas 1200,400,0,0 --at 600,0 "$m/edited.png" --flatten 20,21,24 --optimize
 render "$m/edited.png" "$m/dark.png" --flatten 12,13,16 --optimize
 render "$m/edited.png" "$m/light.png" --flatten 250,250,250 --optimize
 render analyze "$m/astronaut.png" .cache/vision objects --subject detail --mask-out "$tmp/portrait.png"
@@ -42,3 +43,8 @@ render "$src" "$m/center.png" --cover 400x225 --optimize
 render "$src" "$m/focused.png" --cover 400x225@33,25 --optimize
 render web assets/gallery/art/panda-2k.png "$tmp/web.jpg" auto
 cp "$tmp/web.jpg" "$m/web.jpg"
+# web-q92.jpg and frame-before.png are historical baselines from 728aa93.
+# The README eye comparison is a screenshot of the interactive detail view.
+render analyze "$m/captions.png" .cache/vision text > "$tmp/labels.txt"
+test "$(grep -c '^text' "$tmp/labels.txt")" -eq 7
+render "$m/captions.png" "$m/captions-optimized.png" --optimize

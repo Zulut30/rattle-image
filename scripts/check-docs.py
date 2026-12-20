@@ -88,7 +88,19 @@ for name in ['lossless','compression']:
         assert sum(row[field] for row in items)==stats[field]
     example = next(r for r in items if r['source'].endswith('/panda-2k.png'))
     assert example['after'] == (media/('web.jpg' if name=='compression' else 'lossless.png')).stat().st_size
-assert (media/'web.jpg').read_bytes()[:2]==b'\xff\xd8'
+for name in ['web.jpg','web-q92.jpg']:
+    with (media/name).open('rb') as f:
+        assert f.read(2)==b'\xff\xd8', name
+for left,right in [('frame-before.png','frame.png'),('captions.png','captions-optimized.png'),
+                   ('whole.png','edited.png'),('astronaut.png','portrait-cut.png')]:
+    with (media/left).open('rb') as a, (media/right).open('rb') as b:
+        assert a.read(24)==b.read(24), (left,right)
+readme=(root/'README.md').read_text()
+for left,right in [(art/'panda-2k.png',media/'web.jpg'),(media/'web-q92.jpg',media/'web.jpg'),
+                   (media/'frame-before.png',media/'frame.png'),(media/'captions.png',media/'captions-optimized.png')]:
+    before,after=left.stat().st_size,right.stat().st_size
+    row=next(line for line in readme.splitlines() if str(left.relative_to(root)) in line and str(right.relative_to(root)) in line)
+    assert 0<after<before and f'{100*(before-after)/before:.1f}%' in row, (left,right)
 for stem in ['salient','whole','edited','light','dark','portrait-cut','refined-mask','outline','glow','layer','framed','mask','frame','backdrop','fit']:
     assert (media/(stem+'.png')).is_file()
 original=json.loads((media/'ocr.json').read_text())['captions.png']['text']
