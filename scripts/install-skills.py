@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = ('rattle-upscale', 'rattle-art-cuts')
+NAMES = ('rattle-upscale', 'rattle-art-cuts', 'rattle-media')
 
 
 def main():

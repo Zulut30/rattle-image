@@ -1,0 +1,153 @@
+//! Straight-alpha source-over layers and effects. Work in encoded RGB like the PNG path.
+use crate::{Image, Error, Color};
+
+fn over(top: Color, bottom: Color) -> Color {
+    if top[3] == 0 { return bottom; }
+    if top[3] == 255 || bottom[3] == 0 { return top; }
+    let a = top[3] as usize * 255;
+    let b = bottom[3] as usize * (255 - top[3] as usize);
+    let mut p = [0u8;4];
+    for c in 0..3 {
+        p[c] = ((a*top[c] as usize + b*bottom[c] as usize + (a+b)/2)/(a+b)) as u8;
+    }
+    p[3] = ((a+b+127)/255) as u8;
+    p
+}
+
+impl Image {
+    /// Require the entire layer to fit. A misplaced frame must not silently clip.
+    pub fn overlay(&mut self, top: &Image, left: usize, upper: usize) -> Result<(),Error> {
+        self.place_layer(top,left,upper,false)
+    }
+
+    /// Restore a protected rectangle after outpainting, including transparent pixels.
+    pub fn replace_at(&mut self, top: &Image, left: usize, upper: usize) -> Result<(),Error> {
+        self.place_layer(top,left,upper,true)
+    }
+
+    fn place_layer(&mut self, top: &Image, left: usize, upper: usize, replace: bool) -> Result<(),Error> {
+        if left > self.w || top.w > self.w-left || upper > self.h || top.h > self.h-upper {
+            return Err("layer exceeds canvas");
+        }
+        self.convert(4)?;
+        for y in 0..top.h {
+            for x in 0..top.w {
+                let i = (upper+y)*self.w+left+x;
+                let pixel=top.at(y*top.w+x);
+                self.put(i,if replace { pixel } else { over(pixel,self.at(i)) });
+            }
+        }
+        Ok(())
+    }
+
+    /// Draw behind an existing alpha silhouette. Pad first for effects outside the canvas.
+    pub fn halo(&mut self, radius: usize, tint: Color, glow: bool) -> Result<(),Error> {
+        if self.c != 4 { return Err("outline and glow need an alpha channel"); }
+        if radius == 0 || radius > 256 { return Err("effect radius: 1..256"); }
+        let (w,h) = (self.w,self.h);
+        let mut mask = Image::new(w,h,1)?;
+        if glow {
+            for i in 0..w*h { mask.data[i] = self.data[i*4+3]; }
+            for _ in 0..3 { mask = mask.blur((radius+1)/2)?; }
+        } else {
+            // Chamfer distances in units of 1/16 px. Retain fractional alpha at edges.
+            let mut d = vec![16384u16;w*h];
+            for i in 0..w*h {
+                let a = self.data[i*4+3] as u16;
+                if a >= 96 { d[i] = ((255-a)*16+127)/255; }
+                let x = i%w;
+                if x > 0 { d[i] = d[i].min(d[i-1]+16); }
+                if i >= w {
+                    d[i] = d[i].min(d[i-w]+16);
+                    if x > 0 { d[i] = d[i].min(d[i-w-1]+23); }
+                    if x+1<w { d[i] = d[i].min(d[i-w+1]+23); }
+                }
+            }
+            for j in 0..w*h {
+                let i = w*h-1-j;
+                let x = i%w;
+                if x+1<w { d[i] = d[i].min(d[i+1]+16); }
+                if i+w < w*h {
+                    d[i] = d[i].min(d[i+w]+16);
+                    if x > 0 { d[i] = d[i].min(d[i+w-1]+23); }
+                    if x+1<w { d[i] = d[i].min(d[i+w+1]+23); }
+                }
+                let coverage = (radius*16+16).saturating_sub(d[i] as usize).min(16);
+                mask.data[i] = ((coverage*255+8)/16) as u8;
+            }
+        }
+        for i in 0..w*h {
+            let mut ink = tint;
+            ink[3] = ((tint[3] as usize*mask.data[i] as usize+127)/255) as u8;
+            if ink[3] > 0 { self.put(i,over(self.at(i),ink)); }
+        }
+        Ok(())
+    }
+}
+
+impl Image {
+    /// Place a layer on an exact transparent canvas, keeping its straight alpha.
+    pub fn canvas(&self,w:usize,h:usize,x:usize,y:usize) -> Result<Image,Error> {
+        let mut dest=Image::new(w,h,4)?;
+        dest.overlay(self,x,y)?;
+        Ok(dest)
+    }
+
+    /// Reject even partial coverage of a protected rectangle.
+    pub fn clear_rect(&self,x:usize,y:usize,w:usize,h:usize) -> Result<bool,Error> {
+        if w==0 || h==0 || x>self.w || y>self.h || w>self.w-x || h>self.h-y {
+            return Err("invalid protected rectangle");
+        }
+        for j in y..y+h {
+            for i in x..x+w {
+                if self.at(j*self.w+i)[3]!=0 {return Ok(false);}
+            }
+        }
+        Ok(true)
+    }
+}
+
+impl Image {
+    /// Paint a closed polygon using even-odd scanlines and 4x4 coverage.
+    /// Grayscale images stay grayscale so edits can be applied to a matte.
+    pub fn paint(&mut self, points:&[(usize,usize)], ink:Color) -> Result<(),Error> {
+        if points.len()<3 || points.len()>256 {return Err("expected 3..256 polygon vertices");}
+        let (mut top,mut end)=(self.h,0usize);
+        for &(x,y) in points {
+            if x>self.w || y>self.h {return Err("polygon outside canvas");}
+            top=top.min(y);
+            end=end.max(y);
+        }
+        let mut row=vec![0u8;self.w];
+        let mut intersections=Vec::new();
+        for y in top..end {
+            row.fill(0);
+            for s in 0..4 {
+                let v=(y*8+2*s+1) as i64;
+                intersections.clear();
+                let mut a=points[points.len()-1];
+                for &b in points {
+                    let (x0,y0)=((a.0*8) as i64,(a.1*8) as i64);
+                    let (x1,y1)=((b.0*8) as i64,(b.1*8) as i64);
+                    if (y0>v)!=(y1>v) {
+                        let cross=256*x0+256*(x1-x0)*(v-y0)/(y1-y0);
+                        intersections.push(((cross+255)/512) as usize);
+                    }
+                    a=b;
+                }
+                intersections.sort();
+                for pair in intersections.chunks_exact(2) {
+                    for u in pair[0]..pair[1].min(self.w*4) {row[u/4]+=1;}
+                }
+            }
+            for x in 0..self.w {
+                if row[x]==0 {continue;}
+                let mut p=ink;
+                p[3]=((ink[3] as usize*row[x] as usize+8)/16) as u8;
+                let i=y*self.w+x;
+                self.put(i,over(p,self.at(i)));
+            }
+        }
+        Ok(())
+    }
+}

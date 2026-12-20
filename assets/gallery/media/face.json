@@ -1,0 +1,42 @@
+{
+  "astronaut.png": {
+    "face": [
+      {
+        "box": [
+          178,
+          63,
+          271,
+          175
+        ],
+        "confidence": 0.943
+      }
+    ],
+    "focus": "43,23",
+    "object": [
+      {
+        "box": [
+          0,
+          16,
+          512,
+          512
+        ],
+        "confidence": 0.989
+      }
+    ],
+    "size": "512x512",
+    "text": [
+      {
+        "box": [
+          145,
+          374,
+          158,
+          385
+        ],
+        "confidence": 0.723,
+        "recognition": 0.659,
+        "review": true,
+        "text": "2"
+      }
+    ]
+  }
+}

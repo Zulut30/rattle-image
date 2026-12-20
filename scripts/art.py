@@ -113,7 +113,11 @@ def export(args, command, temp):
             raise FileExistsError(f"Output already exists: {target}")
         flags = list(flags)
         for i,op in enumerate(flags):
-            if op in ("--mask","--sr4x"):
+            if op in ("--at","--replace-at"):
+                if i+2 >= len(flags):
+                    raise ValueError(f"Missing position or file for {op}")
+                flags[i+2] = stage(base/flags[i+2],temp,f"arg-{index}-{i}")
+            if op in ("--mask","--sr4x","--frame","--overlay"):
                 if i+1 == len(flags):
                     raise ValueError(f"Missing path for {op}")
                 flags[i+1] = stage(base/flags[i+1],temp,f"arg-{index}-{i}",weights=op=="--sr4x")

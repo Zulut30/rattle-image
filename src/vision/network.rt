@@ -1,0 +1,273 @@
+//! CPU inference for the five pinned networks. Contiguous NCHW planes.
+//! Only the fixed tensor layouts in scripts/prepare-vision.py are supported.
+use crate::Error;
+use std::mem;
+
+struct Node {
+    tag: usize,
+    len: usize,
+    inputs: Vec<usize>,
+    args: Vec<usize>,
+    release: Vec<usize>,
+    values: Vec<f32>,
+}
+
+pub struct Network {
+    pub kind: usize,
+    pub letters: Vec<String>,
+    nodes: Vec<Node>,
+    outputs: Vec<usize>,
+}
+
+fn word(bytes: &[u8], i: usize) -> usize {
+    u32::from_le_bytes([bytes[i],bytes[i+1],bytes[i+2],bytes[i+3]]) as usize
+}
+
+fn read(bytes: &[u8], pos: &mut usize, n: usize) -> Result<Vec<usize>,Error> {
+    if n > 64 || *pos+4*n>bytes.len() { return Err("invalid vision record"); }
+    let mut values = Vec::new();
+    for _ in 0..n { values.push(word(bytes,*pos)); *pos+=4; }
+    Ok(values)
+}
+
+impl Network {
+    /// Prepared, trusted local assets only. Reject wrong versions and damaged data.
+    pub fn load(data: &[u8], kind: usize) -> Result<Network,Error> {
+        let lengths = [0usize,211944,4527632,4705572,7806779,7976358];
+        let sums = [0u32,1777840627,477090104,3077897818,2543183148,1301722572];
+        if kind==0 || kind>5 || data.len()!=lengths[kind] || &data[0..4]!=b"RIM1" ||
+           word(data,8)!=kind || word(data,4)!=sums[kind] as usize ||
+           crate::crc32(&data[8..])!=sums[kind] {
+            return Err("vision data mismatch, run scripts/prepare-vision.py");
+        }
+        let mut pos = 16+word(data,12);
+        if pos+8>data.len() { return Err("invalid character table"); }
+        let mut letters=Vec::new();
+        letters.push(String::new());
+        if pos>16 {
+            let abc = std::str::from_utf8(&data[16..pos]).map_err(|_|"invalid UTF-8 alphabet")?;
+            for ch in abc.split('\n') { letters.push(ch.to_string()); }
+        }
+        let header=read(data,&mut pos,2)?;
+        let outputs=read(data,&mut pos,header[1])?;
+        let mut nodes=Vec::new();
+        for index in 0..header[0] {
+            let fields=read(data,&mut pos,5)?;
+            let inputs=read(data,&mut pos,fields[2])?;
+            let args=read(data,&mut pos,fields[3])?;
+            let release=read(data,&mut pos,fields[4])?;
+            let tag=fields[0];
+            let len=fields[1];
+            if len==0 || len>16777216 || tag==0 || tag>25 { return Err("invalid tensor layout"); }
+            for &id in &inputs { if id>index { return Err("invalid dependency"); } }
+            let mut values=Vec::new();
+            if tag==1 {
+                if pos+len*4>data.len() { return Err("truncated weights"); }
+                values=Vec::with_capacity(len);
+                for _ in 0..len {
+                    values.push(f32::from_le_bytes([data[pos],data[pos+1],data[pos+2],data[pos+3]]));
+                    pos+=4;
+                }
+            }
+            nodes.push(Node{tag,len,inputs,args,release,values});
+        }
+        if pos!=data.len() { return Err("unexpected model data"); }
+        Ok(Network{kind,letters,nodes,outputs})
+    }
+
+    pub fn run(&self, image: Vec<f32>) -> Result<Vec<Vec<f32>>,Error> {
+        let n=match self.kind { 1|3=>640*640,2=>320*320,_=>48*320 };
+        if image.len()!=3*n { return Err("incorrect vision input"); }
+        let mut buf=Vec::new();
+        buf.push(image);
+        for node in &self.nodes {
+            let mut out=if node.tag==1 { node.values.clone() } else { vec![0.0f32;node.len] };
+            if node.tag!=1 { evaluate(node,&buf,&mut out)?; }
+            for &i in &node.release { buf[i]=Vec::new(); }
+            buf.push(out);
+        }
+        let mut result=Vec::new();
+        for &idx in &self.outputs { result.push(mem::take(&mut buf[idx])); }
+        Ok(result)
+    }
+}
+
+// For each filter tap, accumulate a contiguous run of output columns.
+// A clipped interval handles zero padding without allocating padded feature maps.
+fn convolution(src:&[f32], weights:&[f32], bias:&[f32], p:&[usize], dst:&mut [f32]) {
+    let (ic,h,w)=(p[0],p[1],p[2]);
+    let (oc,oh,ow)=(p[3],p[4],p[5]);
+    let (kh,kw,sy,sx,dy,dx)=(p[6],p[7],p[8],p[9],p[10],p[11]);
+    let (py,px,groups)=(p[12],p[13],p[14]);
+    let per=ic/groups;
+    for z in 0..oc {
+        let plane=&mut dst[z*oh*ow..(z+1)*oh*ow];
+        let b=if bias.is_empty() {0.0} else {bias[z]};
+        plane.fill(b);
+        for c in 0..per {
+            let first=(z/(oc/groups)*per+c)*h*w;
+            for r in 0..kh {
+                let top=(py.saturating_sub(r*dy)+sy-1)/sy;
+                let end=oh.min(((h+py).saturating_sub(r*dy)+sy-1)/sy);
+                for k in 0..kw {
+                    let left=(px.saturating_sub(k*dx)+sx-1)/sx;
+                    let right=ow.min(((w+px).saturating_sub(k*dx)+sx-1)/sx);
+                    if right<=left { continue; }
+                    let f=weights[((z*per+c)*kh+r)*kw+k];
+                    for y in top..end {
+                        let j=first+(y*sy+r*dy-py)*w+left*sx+k*dx-px;
+                        let row=&mut plane[y*ow+left..y*ow+right];
+                        if sx==1 {
+                            let line=&src[j..j+row.len()];
+                            for x in 0..row.len() { row[x]+=line[x]*f; }
+                        } else {
+                            for x in 0..row.len() { row[x]+=src[j+x*sx]*f; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn deconv(a:&[f32], b:&[f32], bias:&[f32], p:&[usize], out:&mut [f32]) {
+    let (ic,h,w,oc)=(p[0],p[1],p[2],p[3]);
+    for z in 0..oc {
+        let dst=&mut out[z*4*h*w..(z+1)*4*h*w];
+        if !bias.is_empty() { dst.fill(bias[z]); }
+        for c in 0..ic {
+            let f=(c*oc+z)*4;
+            for y in 0..h {
+                for x in 0..w {
+                    let v=a[(c*h+y)*w+x];
+                    let pos=y*4*w+2*x;
+                    dst[pos]+=v*b[f];
+                    dst[pos+1]+=v*b[f+1];
+                    dst[pos+2*w]+=v*b[f+2];
+                    dst[pos+2*w+1]+=v*b[f+3];
+                }
+            }
+        }
+    }
+}
+
+fn coordinate(i:usize, old:usize, new:usize) -> (usize,usize,f32) {
+    let f=((i as f32+0.5)*old as f32/new as f32-0.5).max(0.0);
+    let lo=f as usize;
+    (lo,(lo+1).min(old-1),f-lo as f32)
+}
+
+fn spatial(tag:usize,a:&[f32],p:&[usize],out:&mut [f32]) {
+    let (h,w,oh,ow)=(p[0],p[1],p[2],p[3]);
+    for z in 0..out.len()/(oh*ow) {
+        let src=&a[z*w*h..(z+1)*w*h];
+        for y in 0..oh {
+            let (y0,y1,fy)=coordinate(y,h,oh);
+            for x in 0..ow {
+                let val=if tag==11 {
+                    if p[4]==0 { src[(y*h/oh)*w+x*w/ow] }
+                    else {
+                        let (x0,x1,fx)=coordinate(x,w,ow);
+                        let top=src[y0*w+x0]*(1.0-fx)+src[y0*w+x1]*fx;
+                        let bot=src[y1*w+x0]*(1.0-fx)+src[y1*w+x1]*fx;
+                        top*(1.0-fy)+bot*fy
+                    }
+                } else {
+                    let rows=if tag==9 {2} else {3};
+                    let mut v=if tag==9 {-1.0e30f32} else {0.0};
+                    for row in y*rows..((y+1)*rows).min(h) {
+                        for col in x*2..((x+1)*2).min(w) {
+                            let r=src[row*w+col];
+                            v=if tag==9 {v.max(r)} else {v+r};
+                        }
+                    }
+                    if tag==9 {v} else {v/6.0}
+                };
+                out[(z*oh+y)*ow+x]=val;
+            }
+        }
+    }
+}
+
+fn evaluate(n:&Node,buf:&[Vec<f32>],out:&mut [f32]) -> Result<(),Error> {
+    let p=&n.args;
+    let a=buf[n.inputs[0]].as_slice();
+    let b=if n.inputs.len()>1 {buf[n.inputs[1]].as_slice()} else {&[]};
+    let c=if n.inputs.len()>2 {buf[n.inputs[2]].as_slice()} else {&[]};
+    match n.tag {
+        2=>convolution(a,b,c,p,out),
+        3=>deconv(a,b,c,p,out),
+        4..=8|17|18=>{
+            for i in 0..out.len() {
+                let x=a[i];
+                out[i]=match n.tag {
+                    4=>x.max(0.0),5=>1.0/(1.0+(-x).exp()),
+                    6=>(x/p[0] as f32+0.5).max(0.0).min(1.0),
+                    7=>x*(x+3.0).max(0.0).min(6.0)/6.0,
+                    8=>x.max(0.0).min(6.0),17=>x*x,_=>x.sqrt()
+                };
+            }
+        }
+        9..=11=>spatial(n.tag,a,p,out),
+        12=>{
+            let mut pos=0;
+            for &key in &n.inputs {
+                let end=pos+buf[key].len();
+                out[pos..end].copy_from_slice(&buf[key]);
+                pos=end;
+            }
+        }
+        13..=16=>{
+            for i in 0..out.len() {
+                let x=a[(i/p[0])%a.len()];
+                let y=b[(i/p[1])%b.len()];
+                out[i]=match n.tag {13=>x+y,14=>x*y,15=>x-y,_=>x/y};
+            }
+        }
+        19=>{
+            for i in 0..out.len() {
+                let mut s=0.0f32;
+                for &v in &a[i*p[0]..(i+1)*p[0]] {s+=v;}
+                out[i]=s/p[0] as f32;
+            }
+        }
+        20=>{
+            for i in 0..out.len() {
+                let mut j=i;
+                let mut k=0;
+                for axis in 0..p.len()/2 {
+                    let r=p.len()-2*axis-2;
+                    k+=(j%p[r])*p[r+1];
+                    j/=p[r];
+                }
+                out[i]=a[k];
+            }
+        }
+        21=>out.copy_from_slice(a),
+        22=>out.copy_from_slice(&a[p[0]..p[0]+out.len()]),
+        23|24=>{
+            let (m,k,l)=(p[0],p[1],p[2]);
+            for i in 0..out.len()/l {
+                let dst=&mut out[i*l..(i+1)*l];
+                if !c.is_empty() { dst.copy_from_slice(c); }
+                for j in 0..k {
+                    let offset=((i/m)*k+j)*l;
+                    for col in 0..l { dst[col]+=a[i*k+j]*b[offset+col]; }
+                }
+            }
+        }
+        25=>{
+            for row in 0..out.len()/p[0] {
+                let start=row*p[0];
+                let end=start+p[0];
+                let mut max=-1.0e30f32;
+                for &v in &a[start..end] { max=max.max(v); }
+                let mut total=0.0f32;
+                for i in start..end { out[i]=(a[i]-max).exp(); total+=out[i]; }
+                for i in start..end { out[i]/=total; }
+            }
+        }
+        _=>return Err("unsupported vision layer"),
+    }
+    Ok(())
+}

@@ -1,0 +1,198 @@
+//! Baseline 8-bit JFIF output. All three planes are sampled at full resolution.
+//! The fixed-point DCT uses an orthonormal cosine basis scaled by 2^14.
+use raster::{Image,Error};
+
+const BASIS:[[i32;8];8]=[
+    [5793,5793,5793,5793,5793,5793,5793,5793],
+    [8035,6811,4551,1598,-1598,-4551,-6811,-8035],
+    [7568,3135,-3135,-7568,-7568,-3135,3135,7568],
+    [6811,-1598,-8035,-4551,4551,8035,1598,-6811],
+    [5793,-5793,-5793,5793,5793,-5793,-5793,5793],
+    [4551,-8035,1598,6811,-6811,-1598,8035,-4551],
+    [3135,-7568,7568,-3135,-3135,7568,-7568,3135],
+    [1598,-4551,6811,-8035,8035,-6811,4551,-1598],
+];
+const ORDER:[usize;64]=[
+    0,1,8,16,9,2,3,10,17,24,32,25,18,11,4,5,
+    12,19,26,33,40,48,41,34,27,20,13,6,7,14,21,28,
+    35,42,49,56,57,50,43,36,29,22,15,23,30,37,44,51,
+    58,59,52,45,38,31,39,46,53,60,61,54,47,55,62,63
+];
+// JPEG Annex K luminance quantization, shared by all three planes to keep
+// colored edges legible. Quantization still discards some detail.
+const BASE:[usize;64]=[
+    16,11,10,16,24,40,51,61,12,12,14,19,26,58,60,55,
+    14,13,16,24,40,57,69,56,14,17,22,29,51,87,80,62,
+    18,22,37,58,68,109,103,77,24,35,55,64,81,104,113,92,
+    49,64,78,87,103,121,120,101,72,92,95,98,112,100,103,99
+];
+
+fn block(p:&[i32;64],q:&[u8;64]) -> [i16;64] {
+    let mut tmp=[0i32;64];
+    for y in 0..8 {
+        for u in 0..8 {
+            let mut s=0i32;
+            for x in 0..8 {s+=p[y*8+x]*BASIS[u][x];}
+            tmp[y*8+u]=s;
+        }
+    }
+    let mut out=[0i16;64];
+    for i in 0..64 {
+        let k=ORDER[i];
+        let mut s=0i64;
+        for y in 0..8 {s+=tmp[y*8+k%8] as i64*BASIS[k/8][y] as i64;}
+        let d=(q[i] as i64)<<28;
+        out[i]=((s+if s<0 {-d/2} else {d/2})/d) as i16;
+    }
+    out
+}
+
+fn segment(out:&mut Vec<u8>,marker:u8,payload:&[u8]) {
+    out.extend_from_slice(&[255,marker]);
+    out.extend_from_slice(&((payload.len()+2) as u16).to_be_bytes());
+    out.extend_from_slice(payload);
+}
+
+struct Bits {
+    bytes:Vec<u8>,
+    buffer:u32,
+    len:usize,
+}
+
+impl Bits {
+    fn push(&mut self,code:u32,n:usize) {
+        self.buffer=(self.buffer<<n)|code;
+        self.len+=n;
+        while self.len>=8 {
+            self.len-=8;
+            let b=(self.buffer>>self.len) as u8;
+            self.bytes.push(b);
+            if b==255 {self.bytes.push(0);}
+        }
+    }
+}
+
+struct Table {
+    freq:[usize;257],
+    code:[u32;256],
+    width:[usize;256],
+}
+
+impl Table {
+    fn new() -> Table {Table{freq:[0;257],code:[0;256],width:[0;256]}}
+
+    // Build a canonical table. A final unused symbol reserves the all-ones
+    // padding code. Flatten extreme frequencies until the longest code fits.
+    fn write(&mut self,out:&mut Vec<u8>,id:u8) {
+        self.freq[256]=1;
+        loop {
+            let mut counts=self.freq;
+            let mut group=[0usize;257];
+            for i in 0..257 {group[i]=i;}
+            let mut depth=[0usize;257];
+            loop {
+                let (mut a,mut b)=(257usize,257usize);
+                for i in 0..257 {
+                    if counts[i]==0 {continue;}
+                    if a==257 || counts[i]<=counts[a] {b=a; a=i;}
+                    else if b==257 || counts[i]<=counts[b] {b=i;}
+                }
+                if b==257 {break;}
+                counts[a]+=counts[b];
+                counts[b]=0;
+                for i in 0..257 {
+                    if group[i]==a || group[i]==b {depth[i]+=1; group[i]=a;}
+                }
+            }
+            if depth.iter().all(|&d|d<=16) {
+                let mut data=vec![0u8;17];
+                data[0]=id;
+                let mut code=0u32;
+                for n in 1..=16 {
+                    code<<=1;
+                    for i in 0..256 {
+                        if depth[i]==n {
+                            self.code[i]=code;
+                            self.width[i]=n;
+                            data[n]+=1;
+                            data.push(i as u8);
+                            code+=1;
+                        }
+                    }
+                }
+                segment(out,196,&data);
+                return;
+            }
+            for i in 0..256 {self.freq[i]=(self.freq[i]+1)/2;}
+        }
+    }
+
+    fn emit(&mut self,bits:&mut Bits,run:usize,value:i32,count:bool) {
+        let mut mag=value.abs();
+        let mut n=0usize;
+        while mag!=0 {mag>>=1;n+=1;}
+        let sym=run*16+n;
+        if count {self.freq[sym]+=1;return;}
+        bits.push(self.code[sym],self.width[sym]);
+        if n>0 {
+            let v=if value<0 {value+((1<<n)-1)} else {value};
+            bits.push(v as u32,n);
+        }
+    }
+}
+
+fn scan(blocks:&[[i16;64]],dc:&mut Table,ac:&mut Table,bits:&mut Bits,count:bool) {
+    let mut prev=[0i32;3];
+    for (i,p) in blocks.iter().enumerate() {
+        let diff=p[0] as i32-prev[i%3];
+        prev[i%3]=p[0] as i32;
+        dc.emit(bits,0,diff,count);
+        let mut zeros=0;
+        for j in 1..64 {
+            if p[j]==0 {zeros+=1; continue;}
+            while zeros>=16 {ac.emit(bits,15,0,count);zeros-=16;}
+            ac.emit(bits,zeros,p[j] as i32,count);
+            zeros=0;
+        }
+        if zeros>0 {ac.emit(bits,0,0,count);}
+    }
+}
+
+pub fn encode(image:&Image, quality:usize) -> Result<Vec<u8>,Error> {
+    if quality<50 || quality>100 {return Err("JPEG quality must be 50..100");}
+    let (w,h)=(image.width(),image.height());
+    let mut q=[0u8;64];
+    for i in 0..64 {q[i]=((BASE[ORDER[i]]*(200-2*quality)+50)/100).max(1) as u8;}
+    let mut blocks=Vec::with_capacity(((w+7)/8)*((h+7)/8)*3);
+    for by in 0..(h+7)/8 {
+        for bx in 0..(w+7)/8 {
+            let mut planes=[[0i32;64];3];
+            for i in 0..64 {
+                let p=image.get((bx*8+i%8).min(w-1),(by*8+i/8).min(h-1)).ok_or("invalid block")?.color;
+                if p[3]!=255 {return Err("JPEG would discard transparency");}
+                let (r,g,b)=(p[0] as i32,p[1] as i32,p[2] as i32);
+                planes[0][i]=((19595*r+38470*g+7471*b+32768)>>16)-128;
+                planes[1][i]=((-11059*r-21709*g+32768*b+32768)>>16).min(127);
+                planes[2][i]=((32768*r-27439*g-5329*b+32768)>>16).min(127);
+            }
+            for plane in &planes {blocks.push(block(plane,&q));}
+        }
+    }
+    let mut bits=Bits{bytes:vec![255,216],buffer:0,len:0};
+    segment(&mut bits.bytes,224,b"JFIF\0\x01\x01\0\0\x01\0\x01\0\0");
+    let mut table=vec![0u8];
+    table.extend_from_slice(&q);
+    segment(&mut bits.bytes,219,&table);
+    segment(&mut bits.bytes,192,&[8,(h>>8) as u8,h as u8,(w>>8) as u8,w as u8,3,1,17,0,2,17,0,3,17,0]);
+    let mut dc=Table::new();
+    let mut ac=Table::new();
+    scan(&blocks,&mut dc,&mut ac,&mut bits,true);
+    dc.write(&mut bits.bytes,0);
+    ac.write(&mut bits.bytes,16);
+    segment(&mut bits.bytes,218,&[3,1,0,2,0,3,0,0,63,0]);
+    scan(&blocks,&mut dc,&mut ac,&mut bits,false);
+    let fill=(8-bits.len)%8;
+    bits.push((1<<fill)-1,fill);
+    bits.bytes.extend_from_slice(&[255,217]);
+    Ok(bits.bytes)
+}

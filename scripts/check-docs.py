@@ -70,3 +70,29 @@ for row in rows:
 for name in ['logo.svg','banner.png','showcase.png','social-preview.png','demo.mp4','demo.gif','filter-gallery.png']:
     assert (root/'assets'/name).stat().st_size > 0
 print('Documentation, release media, gallery inventory and benchmark summaries checked.')
+
+media = g/'media'
+for key, spec in json.loads((media/'sizes.json').read_text()).items():
+    with (media/(key+'.png')).open('rb') as f:
+        header = f.read(24)
+    assert header[:8] == b'\x89PNG\r\n\x1a\n'
+    assert [int.from_bytes(header[i:i+4],'big') for i in (16,20)] == list(map(int,spec.split('x')))
+for name in ['lossless','compression']:
+    stats = json.loads((media/(name+'.json')).read_text())
+    items = stats['files']
+    assert len(items) == len({row['source'] for row in items}) == 20
+    for row in items:
+        assert row['before'] == (root/row['source']).stat().st_size
+        assert row['before']-row['after'] == row['saved'] >= 0
+    for field in ('before','after','saved'):
+        assert sum(row[field] for row in items)==stats[field]
+    example = next(r for r in items if r['source'].endswith('/panda-2k.png'))
+    assert example['after'] == (media/('web.jpg' if name=='compression' else 'lossless.png')).stat().st_size
+assert (media/'web.jpg').read_bytes()[:2]==b'\xff\xd8'
+for stem in ['salient','whole','edited','outline','glow','layer','framed','mask','frame','backdrop','fit']:
+    assert (media/(stem+'.png')).is_file()
+original=json.loads((media/'ocr.json').read_text())['captions.png']['text']
+corrected=json.loads((media/'reviewed.json').read_text())['captions.png']['text']
+assert len(original)==len(corrected)==7
+assert sum(a['text']!=b['text'] for a,b in zip(original,corrected))==2
+print('Media profiles, reports and sample bytes checked.')

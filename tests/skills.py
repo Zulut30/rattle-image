@@ -8,7 +8,7 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory(prefix="skill test ") as temp:
     folder = Path(temp)/'.agents/skills'
-    links = [folder/n for n in ('rattle-upscale','rattle-art-cuts')]
+    links = [folder/n for n in ('rattle-upscale','rattle-art-cuts', 'rattle-media')]
 
     def install(*args, success=True):
         result = subprocess.run([sys.executable,root/'scripts/install-skills.py',*args],

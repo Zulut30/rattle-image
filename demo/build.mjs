@@ -6,6 +6,7 @@ const files = ['index.html','style.css','../assets/gallery','../assets/logo.svg'
                '../assets/demo.mp4','../benchmarks/results.json','../docs'];
 for (const f of files) cpSync(f,'dist/'+f.split('/').pop(),{recursive:true});
 writeFileSync('dist/data.js',Object.entries({
+  mediaSamples:Object.fromEntries(['ocr','reviewed','face','subject','compression','lossless','sizes'].map(k=>[k,read('dist/gallery/media/'+k+'.json')])),
   artPlan:read('dist/gallery/art/plan.json'),
   recipes:read('dist/gallery/batch/recipes.json'),
   plates:read('dist/gallery/index.json'),timings:read('dist/results.json'),repo
@@ -21,6 +22,7 @@ for (const part of ['src','checks','codecs/src','cli/src','examples/src','kernel
   cpSync('../'+part,'dist/'+part,{recursive:true,filter:f=>!f.includes('__pycache__')});
 }
 const references = {
+  MEDIA: ['Install rattle-media for Codex', 'Prepare local models, extract characters, read text, compose covers and compress PNG images with Rattle Image.'],
   SKILLS: ['Install the Rattle Image Codex skills', 'Set up Rattle Image in Codex for local Real-ESRGAN neural upscaling, Lanczos-3 comparisons and transparent art cuts.'],
   API: ['Image processing API in Rattle', 'Learn the Rattle API for pixel buffers, sampling, color formulas and transforms.'],
   BUILD: ['Build Rattle Image on Linux', 'Build the Rattle compiler and rimg CLI, run pixel tests and reproduce the AnTT checks.'],
@@ -34,6 +36,7 @@ for (const f of readdirSync('../docs').filter(f=>f.endsWith('.md'))) {
   const link = 'https://zulut30.github.io/rattle-image/docs/' + f.slice(0,-3) + '.html';
   const md = readFileSync('../docs/'+f,'utf8').replace('[launch checklist](../marketing/launch-checklist.md)','launch checklist in the source distribution');
   const html = marked.parse(md)
+    .replace(/href="\.\.\/((?:scripts|skills)\/[^"]+|NOTICE\.md)"/g,'href="https://github.com/Zulut30/rattle-image/blob/main/$1"')
     .replace(/href="([A-Z]+)\.md(?=["#])/g,'href="$1.html')
     .replace(/<h([1-6])>(.*?)<\/h\1>/g, (_,level,text) => {
       const id = text.replace(/<[^>]+>/g,'').toLowerCase().replace(/[^a-z0-9 -]/g,'').trim().replace(/ +/g,'-');

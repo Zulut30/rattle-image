@@ -1,19 +1,7 @@
 //! Non-interlaced, 8-bit PNG. The zlib stream is handled by Rattle's zip example.
 use raster::{Error, Image, size};
 
-fn checksum(bytes: &[u8]) -> u32 {
-    let mut table = [0u32; 256];
-    for i in 0..256 {
-        let mut a = i as u32;
-        for _ in 0..8 {
-            a = (a >> 1) ^ if a & 1 == 1 { 0xedb88320 } else { 0 };
-        }
-        table[i] = a;
-    }
-    let mut a = 0xffffffffu32;
-    for &b in bytes { a = (a >> 8) ^ table[((a as u8) ^ b) as usize]; }
-    !a
-}
+use raster::crc32 as checksum;
 
 fn chunk(out: &mut Vec<u8>, name: &[u8], data: &[u8]) {
     out.extend_from_slice(&(data.len() as u32).to_be_bytes());
@@ -24,16 +12,56 @@ fn chunk(out: &mut Vec<u8>, name: &[u8], data: &[u8]) {
     out.extend_from_slice(&crc.to_be_bytes());
 }
 
-fn pack(data: &[u8]) -> Result<Vec<u8>, Error> {
+fn pack(data: &[u8], level: u8) -> Result<Vec<u8>, Error> {
     if data.len() > 68000000 { return Err("PNG stream too large"); }
     let n = zip::compress_bound(data.len());
     let mut out = vec![0u8; n];
-    let len = zip::compress(data, 4, &mut out);
+    let len = zip::compress(data, level, &mut out);
     out.truncate(len);
     Ok(out)
 }
 
 pub fn encode(image: &Image) -> Result<Vec<u8>, Error> {
+    candidate(image, false, 4)
+}
+
+/// Compare complete PNG files. Never trade away an alpha or RGB sample.
+pub fn optimize(image: &Image) -> Result<Vec<u8>, Error> {
+    let mut best = encode(image)?;
+    for adaptive in [false,true] {
+        let data = candidate(image,adaptive,9)?;
+        if data.len() < best.len() { best = data; }
+    }
+    if image.difference(&decode(&best)?)? != 0 { return Err("optimized PNG failed verification"); }
+    Ok(best)
+}
+
+// Both streams have already passed decode(), including IDAT contiguity and CRCs.
+fn compressed_range(bytes: &[u8]) -> (usize,usize) {
+    let mut at=8;
+    while &bytes[at+4..at+8] != b"IDAT" { at+=12+word(bytes,at) as usize; }
+    let first=at;
+    while &bytes[at+4..at+8] == b"IDAT" { at+=12+word(bytes,at) as usize; }
+    (first,at)
+}
+
+/// Recompress only the image stream. Preserve profiles, physical size and text
+/// in a PNG whose pixel content and dimensions have not been transformed.
+pub fn recompress(bytes: Vec<u8>) -> Result<Vec<u8>,Error> {
+    let image=decode(&bytes)?;
+    let candidate=optimize(&image)?;
+    let (a,b)=compressed_range(&bytes);
+    let (x,y)=compressed_range(&candidate);
+    if y-x >= b-a { return Ok(bytes); }
+    let mut out=Vec::with_capacity(bytes.len()-(b-a)+(y-x));
+    out.extend_from_slice(&bytes[..a]);
+    out.extend_from_slice(&candidate[x..y]);
+    out.extend_from_slice(&bytes[b..]);
+    if image.difference(&decode(&out)?)? != 0 {return Err("recompressed PNG failed verification");}
+    Ok(out)
+}
+
+fn candidate(image: &Image, adaptive: bool, level: u8) -> Result<Vec<u8>, Error> {
     let w = image.width();
     let h = image.height();
     let c = image.channels();
@@ -47,15 +75,32 @@ pub fn encode(image: &Image) -> Result<Vec<u8>, Error> {
     let line = w*c;
     let data = image.bytes();
     let mut filtered = Vec::with_capacity((line+1)*h);
+    let mut row = vec![0u8;line];
     for y in 0..h {
-        filtered.push(1);
-        for x in 0..line {
-            let i = y*line+x;
-            let left = if x < c { 0 } else { data[i-c] };
-            filtered.push(data[i].wrapping_sub(left));
+        let start = filtered.len();
+        let mut least = 256*line+1;
+        for mode in 0..5u8 {
+            if !adaptive && mode != 1 { continue; }
+            let mut score = 0usize;
+            for x in 0..line {
+                let i = y*line+x;
+                let left = if x < c { 0 } else { data[i-c] };
+                let up = if y == 0 { 0 } else { data[i-line] };
+                let prev = if x < c || y == 0 { 0 } else { data[i-line-c] };
+                let d = data[i].wrapping_sub(predict(mode,left,up,prev));
+                score += (d as usize).min(256-d as usize);
+                row[x] = d;
+                if score >= least { break; }
+            }
+            if score < least {
+                least = score;
+                filtered.truncate(start);
+                filtered.push(mode);
+                filtered.extend_from_slice(&row);
+            }
         }
     }
-    chunk(&mut out, b"IDAT", &pack(&filtered)?);
+    chunk(&mut out, b"IDAT",&pack(&filtered,level)?);
     chunk(&mut out, b"IEND", &[]);
     Ok(out)
 }
@@ -144,4 +189,15 @@ pub fn decode(bytes: &[u8]) -> Result<Image, Error> {
         }
     }
     Err("incomplete PNG")
+}
+
+/// Only offer a lossy copy for a plain, opaque PNG. Keep files with
+/// metadata such as color profiles and orientation on the PNG path.
+pub fn web_copy(bytes:&[u8],quality:usize) -> Result<Option<Vec<u8>>,Error> {
+    let image=decode(bytes)?;
+    let (a,b)=compressed_range(bytes);
+    if a!=33 || bytes.len()!=b+12 {return Ok(None);}
+    if image.channels()==4 && image.bytes().chunks_exact(4).any(|p|p[3]!=255) {return Ok(None);}
+    let data=crate::jpeg::encode(&image,quality)?;
+    if data.len()<bytes.len() {Ok(Some(data))} else {Ok(None)}
 }

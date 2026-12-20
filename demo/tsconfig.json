@@ -1,1 +1,1 @@
-{"compilerOptions":{"module":"ES2022","target":"ES2022","lib":["ES2022","DOM","DOM.Iterable"],"strict":true,"outDir":"dist"},"include":["main.ts"]}
+{"compilerOptions":{"module":"ES2022","target":"ES2022","lib":["ES2022","DOM","DOM.Iterable"],"strict":true,"outDir":"dist"},"include":["main.ts","media.ts"]}

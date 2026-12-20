@@ -136,10 +136,28 @@ rimg batch drawings contours --format pgm --blur 1 --sobel --threshold 120
 - `--trim` finds the smallest rectangle containing visible foreground pixels. Use it before padding. For complex backgrounds or subjects that fill the corners, use `--shave` for fixed margins or `--crop` for a known region. A uniform input stays unchanged with trim alone and becomes transparent with cutout.
 - Bicubic interpolation estimates new samples from neighboring pixels. It cannot recover missing detail. Try a modest `--detail 30` after scaling. The pixel limit applies to each intermediate image. A 1920×1080 frame fits at 2×, while 3× would exceed 16,777,216 pixels.
 
+## Media tools
+
+[Set up the vision models and Codex skill](MEDIA.md) before automatic analysis. These examples assume a matching local CLI. The web encoder and layer commands work without weights.
+
+```sh
+rimg analyze art.png .cache/vision all --mask-out mask.png --subject whole
+rimg art.png subject.png --mask mask.png --pad 30 --outline 4,255,220,147,255 --glow 17,255,113,35,245
+rimg scene.png composite.png --at 20,30 subject.png --frame frame.png
+rimg mask.png changed.png --paint '0,0,0,255:0,0;20,0;0,20'
+rimg art.png smaller.png --optimize
+rimg web art.png smaller.jpg 92
+```
+
+`--paint` takes RGBA and a closed polygon in pixel coordinates. `--canvas W,H,X,Y` places the input on transparent padding. `--overlay` and `--at` use source-over alpha. `--replace-at` replaces every sample inside the supplied rectangle. `--frame` requires matching dimensions. Outline and glow apply behind the alpha channel.
+
+`rimg web` returns `jpeg` on successful creation and `keep-png` with no output when a plain opaque input would grow, contains transparency or has ancillary chunks. Existing JPEG outputs are protected. The [folder helper](MEDIA.md#smaller-web-copies) also compares against optimized PNGs and saves the smaller candidate.
+
 ## Codec policy
 
 - RAW is tightly packed row-major gray, RGB or straight RGBA. Output .raw keeps channels. Output .rgb and .rgba convert.
 - P5 and P6 accept one binary raster, maxval 255 and header comments between numbers. Output .pgm uses luma and .ppm RGB. Both discard alpha.
-- PNG supports 8-bit grayscale, RGB and straight RGBA. Non-interlaced, standard zlib stream, contiguous IDAT, all five row filters, CRC and exact length checks. The encoder uses Sub and level 4. No PLTE, tRNS, APNG, grayscale-alpha, color management or metadata preservation. Unknown ancillary chunks are skipped. This is a subset reader, not a conformance checker.
+- PNG supports 8-bit grayscale, RGB and straight RGBA. Non-interlaced, standard zlib stream, contiguous IDAT, all five row filters, CRC and exact length checks. The default encoder uses Sub and level 4. With only `--optimize`, PNG recompression preserves ancillary chunks. Other transforms drop metadata. No PLTE, tRNS, APNG, grayscale-alpha or color management. This is a subset reader, not a conformance checker.
+- JPEG output supports baseline 8-bit YCbCr 4:4:4 via `rimg web`. The CLI cannot read JPEG input.
 - QOI reads all six chunk types. The writer emits run, index and literal forms only, with the sRGB flag. It rejects gray input until converted. Channel and color space headers are interpreted as layout and advisory color information respectively.
 - Maximum file input is 80 MiB, each side 1…16384 and at most 16,777,216 pixels. Peak memory can exceed the 64 MiB limit on a single packed raster. Use trusted fixtures.

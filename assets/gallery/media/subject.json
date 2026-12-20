@@ -1,0 +1,32 @@
+{
+  "panda.png": {
+    "face": [],
+    "focus": "33,42",
+    "object": [
+      {
+        "box": [
+          69,
+          33,
+          336,
+          310
+        ],
+        "confidence": 0.975
+      }
+    ],
+    "size": "600x400",
+    "text": [
+      {
+        "box": [
+          257,
+          133,
+          272,
+          147
+        ],
+        "confidence": 0.773,
+        "recognition": 0.332,
+        "review": true,
+        "text": "0"
+      }
+    ]
+  }
+}

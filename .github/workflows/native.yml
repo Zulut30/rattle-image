@@ -50,6 +50,7 @@ jobs:
           RIMG=dist/rimg python3 tests/workflows.py
           RIMG=dist/rimg python3 tests/art.py
           RIMG=dist/rimg python3 tests/gallery.py
+          RIMG=dist/rimg python3 tests/media.py
       - run: python3 scripts/check-kernels.py --negative
       - name: Check project libraries against dependency contracts
         run: bazel build //checks:libraries //checks:cli
@@ -62,6 +63,7 @@ jobs:
           python3 tests/workflows.py
           python3 tests/art.py
           python3 tests/gallery.py
+          python3 tests/media.py
           python3 scripts/check-docs.py
           python3 scripts/package.py bazel-bin/cli/rimg
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

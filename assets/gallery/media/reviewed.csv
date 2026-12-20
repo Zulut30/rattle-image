@@ -1,0 +1,8 @@
+﻿source,line,text,left,top,right,bottom,confidence,review,corrected,original_text
+captions.png,1,"Винрейт 52,8%",21,12,395,61,0.982,False,False,
+captions.png,2,Win rate 52.8%,22,90,381,134,0.997,False,False,
+captions.png,3,Rüstung,16,164,236,225,0.999,False,False,
+captions.png,4,Dégâts,18,242,200,299,0.982,False,False,
+captions.png,5,Daño,19,322,156,371,0.999,False,False,
+captions.png,6,Łowca,19,404,186,448,0.999,False,True,Lowca
+captions.png,7,Маг 20 HP,20,478,273,527,0.999,False,True,Mar 20 HP

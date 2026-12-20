@@ -11,9 +11,13 @@ fn supported(ext: &str) -> bool {
 fn process(input: &str, output: &str, ops: &[String]) -> Result<(), Error> {
     // Avoid decoding an entire finished batch on accidental retries.
     if fs::symlink_metadata(output).is_ok() { return Err("output already exists"); }
-    let mut image = decode(input,read_file(input)?,"")?;
-    transform(&mut image,ops,output,true)?;
-    let bytes = encode(output,image)?;
+    let bytes = if crate::recompress_only(input,output,ops) {
+        codecs::png::recompress(read_file(input)?)?
+    } else {
+        let mut image = decode(input,read_file(input)?,"")?;
+        let (_,optimize) = transform(&mut image,ops,output,true)?;
+        encode(output,image,optimize)?
+    };
     // Exclusive creation also rejects dangling symlinks and concurrent writers.
     let mut file = fs::File::create_new(output).map_err(|_| "output exists or cannot be created")?;
     if file.write_all(bytes.as_slice()).is_err() {

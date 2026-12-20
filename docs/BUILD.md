@@ -30,6 +30,7 @@ RIMG=dist/rimg python tests/vectors.py
 RIMG=dist/rimg python tests/workflows.py
 RIMG=dist/rimg python tests/art.py
 RIMG=dist/rimg python tests/gallery.py
+RIMG=dist/rimg python tests/media.py
 python tests/skills.py
 scripts/check-model.sh
 python scripts/check-kernels.py --negative
@@ -48,6 +49,7 @@ RIMG=bazel-bin/cli/rimg python tests/vectors.py
 RIMG=bazel-bin/cli/rimg python tests/workflows.py
 RIMG=bazel-bin/cli/rimg python tests/art.py
 RIMG=bazel-bin/cli/rimg python tests/gallery.py
+RIMG=bazel-bin/cli/rimg python tests/media.py
 ```
 
 ## Local Apple Silicon lab
@@ -108,6 +110,17 @@ RIMG=dist/rimg python3 tests/gallery.py --neural
 ```
 
 The check regenerates both neural images and verifies the two 512 × 448 regions from all three 2K PNGs. The eye crop starts at (512, 310) and the compass at (400, 752). Without `--neural`, it verifies the crops from the checked-in full images without fetching weights.
+
+## Optional vision reference check
+
+The media regression suite exercises layers, lossless PNG, text protection, review IDs, budget reservations and simulated provider responses without model downloads. Follow [model preparation](MEDIA.md#install) for the numerical test. Retain the five original ONNX files in a private folder with the documented names.
+
+```sh
+.cache/weights-tools/bin/python -m pip install Pillow
+RIMG=dist/rimg .cache/weights-tools/bin/python tests/vision.py --source /path/to/weights
+```
+
+The check compares Rattle output tensors with ONNX Runtime on seeded noise and rejects a corrupted copy of each packed model. This measures implementation agreement. Recognition quality requires visual checks on real images.
 
 ## Continuous integration
 

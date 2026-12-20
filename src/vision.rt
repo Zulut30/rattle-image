@@ -1,0 +1,202 @@
+//! Preprocessing and postprocessing for fixed local models. Coordinates are
+//! half-open source-pixel bounds even when recognition of a string fails.
+mod network;
+mod matte;
+pub use network::Network;
+use crate::{Image,Sampling,Error};
+
+#[derive(Clone,Copy)]
+pub struct Region {
+    pub left: usize,
+    pub top: usize,
+    pub right: usize,
+    pub bottom: usize,
+    pub score: usize,
+}
+
+impl Region {
+    fn area(&self) -> usize { (self.right-self.left)*(self.bottom-self.top) }
+
+    fn project(&self, w:usize,h:usize, dw:usize,dh:usize) -> Region {
+        Region{left:self.left*dw/w, top:self.top*dh/h, right:(self.right*dw+w-1)/w,
+               bottom:(self.bottom*dh+h-1)/h, score:self.score}
+    }
+}
+
+fn tensor(im:&Image, kind:usize, w:usize, h:usize) -> Vec<f32> {
+    let mut dst=vec![0.0f32;3*w*h];
+    let mean=[0.485f32,0.456,0.406];
+    let std=[0.229f32,0.224,0.225];
+    let mut peak=255.0f32;
+    if kind==2 {
+        peak=1.0;
+        for i in 0..im.w*im.h {
+            let px=im.at(i);
+            peak=peak.max(px[0].max(px[1]).max(px[2]) as f32);
+        }
+    }
+    for y in 0..im.h {
+        for x in 0..im.w {
+            let p=im.at(y*im.w+x);
+            for c in 0..3 {
+                let v=p[if kind==2 {c} else {2-c}] as f32*p[3] as f32/255.0;
+                dst[(c*h+y)*w+x]=match kind {
+                    1=>v,2|3=>(v/peak-mean[c])/std[c],_=>v/127.5-1.0,
+                };
+            }
+        }
+    }
+    dst
+}
+
+// Keep separate text lines and detached subjects. Use eight-connected regions.
+fn components(data:&[f32], w:usize, h:usize, stride:usize, text:bool) -> Vec<Region> {
+    let threshold=if text {0.30} else {0.50};
+    let mut seen=vec![false;stride*h];
+    let mut result=Vec::new();
+    let mut queue=Vec::new();
+    for y in 0..h {
+        for x in 0..w {
+            let i=y*stride+x;
+            if seen[i] || data[i]<threshold {continue;}
+            let (mut l,mut t,mut r,mut b)=(x,y,x+1,y+1);
+            let mut sum=0.0f32;
+            seen[i]=true;
+            queue.clear();
+            queue.push(i);
+            let mut k=0;
+            while k<queue.len() {
+                let j=queue[k];
+                k+=1;
+                sum+=data[j];
+                let (u,v)=(j%stride,j/stride);
+                l=l.min(u); t=t.min(v); r=r.max(u+1); b=b.max(v+1);
+                for yy in v.saturating_sub(1)..(v+2).min(h) {
+                    for xx in u.saturating_sub(1)..(u+2).min(w) {
+                        let n=yy*stride+xx;
+                        if !seen[n] && data[n]>=threshold {
+                            seen[n]=true;
+                            queue.push(n);
+                        }
+                    }
+                }
+            }
+            let score=(sum*1000.0/k as f32) as usize;
+            if text {
+                if k<6 || score<450 || r-l<2 || b-t<2 {continue;}
+                let margin=((r-l).min(b-t)*3+4)/5;
+                l=l.saturating_sub(margin); t=t.saturating_sub(margin);
+                r=(r+margin).min(w); b=(b+margin).min(h);
+            } else if k<32 {continue;}
+            result.push(Region{left:l,top:t,right:r,bottom:b,score});
+        }
+    }
+    result
+}
+
+fn boxes_overlap(a:Region,b:Region) -> bool {
+    let dx=a.right.min(b.right).saturating_sub(a.left.max(b.left));
+    let dy=a.bottom.min(b.bottom).saturating_sub(a.top.max(b.top));
+    dx*dy*10 > (a.area()+b.area()-dx*dy)*3
+}
+
+impl Image {
+    pub fn foreground(&self, net:&Network) -> Result<(Image,Vec<Region>),Error> {
+        if net.kind!=2 {return Err("expected foreground model");}
+        let input=self.resize(320,320,Sampling::Bilinear)?;
+        let maps=net.run(tensor(&input,2,320,320))?;
+        let prob=&maps[0];
+        let mut mask=Image::new(320,320,1)?;
+        for i in 0..320*320 { mask.data[i]=((prob[i]-0.04).max(0.0).min(0.92)*(255.0/0.92)+0.5) as u8; }
+        let mut regions=Vec::new();
+        for r in components(prob,320,320,320,false) {
+            regions.push(r.project(320,320,self.w,self.h));
+        }
+        Ok((mask.resize(self.w,self.h,Sampling::Bilinear)?,regions))
+    }
+
+    pub fn whole_subject(&self,net:&Network,first:&Image) -> Result<Image,Error> {
+        matte::whole(self,net,first)
+    }
+
+    pub fn faces(&self, net:&Network) -> Result<Vec<Region>,Error> {
+        if net.kind!=1 { return Err("expected face model"); }
+        let input=self.fit(640,640,true)?;
+        let maps=net.run(tensor(&input,1,640,640))?;
+        let mut candidates=Vec::new();
+        for level in 0..3 {
+            let step=8usize<<level;
+            let grid=640/step;
+            for i in 0..grid*grid {
+                let confidence=(maps[level][i]*maps[level+3][i]).max(0.0).sqrt();
+                if confidence<0.65 {continue;}
+                let vals=&maps[level+6][i*4..i*4+4];
+                let cx=((i%grid) as f32+vals[0])*step as f32;
+                let cy=((i/grid) as f32+vals[1])*step as f32;
+                let dx=vals[2].exp()*step as f32*0.5;
+                let dy=vals[3].exp()*step as f32*0.5;
+                let a=Region{left:(cx-dx).max(0.0) as usize,top:(cy-dy).max(0.0) as usize,
+                    right:((cx+dx).ceil().max(0.0) as usize).min(input.w),
+                    bottom:((cy+dy).ceil().max(0.0) as usize).min(input.h),
+                    score:(confidence*1000.0) as usize};
+                if a.left<a.right && a.top<a.bottom {
+                    candidates.push(a.project(input.w,input.h,self.w,self.h));
+                }
+            }
+        }
+        candidates.sort_by_key(|r| 1000usize.saturating_sub(r.score));
+        let mut faces=Vec::new();
+        for r in candidates {
+            if !faces.iter().any(|&s|boxes_overlap(r,s)) {faces.push(r);}
+        }
+        Ok(faces)
+    }
+
+    pub fn text_areas(&self,net:&Network) -> Result<Vec<Region>,Error> {
+        if net.kind!=3 {return Err("expected text detector");}
+        let input=self.fit(640,640,true)?;
+        let maps=net.run(tensor(&input,3,640,640))?;
+        let mut areas=Vec::new();
+        for r in components(&maps[0],input.w,input.h,640,true) {
+            let mut line=r.project(input.w,input.h,self.w,self.h);
+            let extra=(line.bottom-line.top+7)/8;
+            line.left=line.left.saturating_sub(extra);
+            line.right=(line.right+extra).min(self.w);
+            line.top=line.top.saturating_sub(extra/2);
+            line.bottom=(line.bottom+extra/2).min(self.h);
+            areas.push(line);
+        }
+        areas.sort_by_key(|r| (r.top/8,r.left));
+        Ok(areas)
+    }
+
+    /// Greedy CTC decoding. Preserve the region even if all time steps are blank.
+    pub fn recognize(&self,area:Region,net:&Network) -> Result<(String,usize),Error> {
+        if net.kind!=4 && net.kind!=5 {return Err("expected recognition model");}
+        if area.left>=area.right || area.top>=area.bottom || area.right>self.w || area.bottom>self.h {
+            return Err("invalid OCR region");
+        }
+        let line=self.crop(area.left,area.top,area.right-area.left,area.bottom-area.top)?;
+        let width=((line.w*48+line.h-1)/line.h).min(320);
+        let input=line.resize(width,48,Sampling::Bilinear)?;
+        let scores=net.run(tensor(&input,net.kind,320,48))?;
+        let letters=net.letters.len();
+        if scores[0].len()!=letters*40 {return Err("incorrect alphabet");}
+        let mut output=String::new();
+        let mut confidence=0.0f32;
+        let mut count=0usize;
+        let mut last=0;
+        for step in 0..40 {
+            let row=&scores[0][step*letters..(step+1)*letters];
+            let mut best=0;
+            for i in 1..letters { if row[i]>row[best] { best=i; } }
+            if best>0 && best!=last {
+                output.push_str(&net.letters[best]);
+                confidence+=row[best];
+                count+=1;
+            }
+            last=best;
+        }
+        Ok((output,(confidence*1000.0/count.max(1) as f32) as usize))
+    }
+}

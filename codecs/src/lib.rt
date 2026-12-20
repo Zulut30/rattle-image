@@ -53,3 +53,4 @@ pub fn encode_pnm(image: &Image) -> Result<Vec<u8>, Error> {
 
 pub mod png;
 pub mod qoi;
+pub mod jpeg;

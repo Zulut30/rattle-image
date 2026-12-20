@@ -113,3 +113,19 @@ mod shapes;
 pub use shapes::Shape;
 mod clarity;
 mod super_resolution;
+mod layers;
+pub mod vision;
+
+pub fn crc32(bytes: &[u8]) -> u32 {
+    let mut table = [0u32; 256];
+    for i in 0..256 {
+        let mut a = i as u32;
+        for _ in 0..8 {
+            a = (a >> 1) ^ if a & 1 == 1 { 0xedb88320 } else { 0 };
+        }
+        table[i] = a;
+    }
+    let mut a = 0xffffffffu32;
+    for &b in bytes { a = (a >> 8) ^ table[((a as u8) ^ b) as usize]; }
+    !a
+}

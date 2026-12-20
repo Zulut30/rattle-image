@@ -1,0 +1,128 @@
+{
+  "files": [
+    {
+      "source": "assets/gallery/art/after.png",
+      "before": 194406,
+      "after": 170685,
+      "saved": 23721
+    },
+    {
+      "source": "assets/gallery/art/avatar.png",
+      "before": 712839,
+      "after": 645695,
+      "saved": 67144
+    },
+    {
+      "source": "assets/gallery/art/banner.png",
+      "before": 515097,
+      "after": 446690,
+      "saved": 68407
+    },
+    {
+      "source": "assets/gallery/art/before.png",
+      "before": 41773,
+      "after": 38640,
+      "saved": 3133
+    },
+    {
+      "source": "assets/gallery/art/card.png",
+      "before": 857077,
+      "after": 767354,
+      "saved": 89723
+    },
+    {
+      "source": "assets/gallery/art/compass.png",
+      "before": 167634,
+      "after": 140462,
+      "saved": 27172
+    },
+    {
+      "source": "assets/gallery/art/hexagon.png",
+      "before": 570490,
+      "after": 517402,
+      "saved": 53088
+    },
+    {
+      "source": "assets/gallery/art/oval.png",
+      "before": 537679,
+      "after": 489073,
+      "saved": 48606
+    },
+    {
+      "source": "assets/gallery/art/panda-2k.png",
+      "before": 3893911,
+      "after": 3315189,
+      "saved": 578722
+    },
+    {
+      "source": "assets/gallery/art/panda-3x.png",
+      "before": 3171418,
+      "after": 2724329,
+      "saved": 447089
+    },
+    {
+      "source": "assets/gallery/art/panda-detail.png",
+      "before": 4069619,
+      "after": 3472447,
+      "saved": 597172
+    },
+    {
+      "source": "assets/gallery/art/panda.png",
+      "before": 506122,
+      "after": 486913,
+      "saved": 19209
+    },
+    {
+      "source": "assets/gallery/art/sr/2k-compass.png",
+      "before": 314365,
+      "after": 268285,
+      "saved": 46080
+    },
+    {
+      "source": "assets/gallery/art/sr/2k-eyes.png",
+      "before": 349018,
+      "after": 310919,
+      "saved": 38099
+    },
+    {
+      "source": "assets/gallery/art/sr/general-compass.png",
+      "before": 337073,
+      "after": 291816,
+      "saved": 45257
+    },
+    {
+      "source": "assets/gallery/art/sr/general-eyes.png",
+      "before": 400010,
+      "after": 368109,
+      "saved": 31901
+    },
+    {
+      "source": "assets/gallery/art/sr/panda-general.png",
+      "before": 4088794,
+      "after": 3631305,
+      "saved": 457489
+    },
+    {
+      "source": "assets/gallery/art/sr/panda-weak.png",
+      "before": 4642878,
+      "after": 4184627,
+      "saved": 458251
+    },
+    {
+      "source": "assets/gallery/art/sr/weak-compass.png",
+      "before": 387194,
+      "after": 338165,
+      "saved": 49029
+    },
+    {
+      "source": "assets/gallery/art/sr/weak-eyes.png",
+      "before": 422874,
+      "after": 394159,
+      "saved": 28715
+    }
+  ],
+  "before": 26180271,
+  "after": 23002264,
+  "saved": 3178007,
+  "identical_pixels": true
+}

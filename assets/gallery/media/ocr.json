@@ -1,0 +1,94 @@
+{
+  "captions.png": {
+    "face": [],
+    "focus": "50,50",
+    "object": [],
+    "size": "640x552",
+    "text": [
+      {
+        "box": [
+          21,
+          12,
+          395,
+          61
+        ],
+        "confidence": 0.993,
+        "recognition": 0.982,
+        "review": false,
+        "text": "Винрейт 52,8%"
+      },
+      {
+        "box": [
+          22,
+          90,
+          381,
+          134
+        ],
+        "confidence": 0.993,
+        "recognition": 0.997,
+        "review": false,
+        "text": "Win rate 52.8%"
+      },
+      {
+        "box": [
+          16,
+          164,
+          236,
+          225
+        ],
+        "confidence": 0.992,
+        "recognition": 0.999,
+        "review": false,
+        "text": "Rüstung"
+      },
+      {
+        "box": [
+          18,
+          242,
+          200,
+          299
+        ],
+        "confidence": 0.992,
+        "recognition": 0.982,
+        "review": false,
+        "text": "Dégâts"
+      },
+      {
+        "box": [
+          19,
+          322,
+          156,
+          371
+        ],
+        "confidence": 0.995,
+        "recognition": 0.999,
+        "review": false,
+        "text": "Daño"
+      },
+      {
+        "box": [
+          19,
+          404,
+          186,
+          448
+        ],
+        "confidence": 0.992,
+        "recognition": 0.999,
+        "review": false,
+        "text": "Lowca"
+      },
+      {
+        "box": [
+          20,
+          478,
+          273,
+          527
+        ],
+        "confidence": 0.991,
+        "recognition": 0.999,
+        "review": false,
+        "text": "Mar 20 HP"
+      }
+    ]
+  }
+}

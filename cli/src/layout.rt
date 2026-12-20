@@ -1,0 +1,51 @@
+//! Source crop, then exact placement on the target canvas. Bounds are half-open.
+use crate::{Error,number,pair,quad,read_file,decode};
+
+fn offset(span:usize, crop:usize, focus:usize, low:usize, high:usize) -> usize {
+    (focus*span/100).saturating_sub(crop/2).max(high.saturating_sub(crop)).min(low.min(span-crop))
+}
+
+pub fn plan(args:&[String]) -> Result<i32,Error> {
+    if args.len()!=6 {return Err("layout SOURCE_WxH OUTPUT_WxH X,Y full|free|X,Y,W,H");}
+    let (w,h)=pair(&args[2])?;
+    let (tw,th)=pair(&args[3])?;
+    raster::size(w,h,4)?;
+    raster::size(tw,th,4)?;
+    let (a,b)=args[4].split_once(',').ok_or("expected X,Y")?;
+    let (fx,fy)=(number(a)?,number(b)?);
+    if fx>100 || fy>100 {return Err("expected percentages");}
+    let (x,y,r,s)=match args[5].as_str() {
+        "full"=>(0,0,w,h),
+        "free"=>(w,h,0,0),
+        other=>{
+            let (x,y,c,d)=quad(other)?;
+            if x>=w || y>=h || c==0 || d==0 || c>w-x || d>h-y {return Err("safe region exceeds input");}
+            (x,y,x+c,y+d)
+        }
+    };
+    let cw=w.min(((h*tw+th/2)/th).max(1));
+    let ch=h.min(((w*th+tw/2)/tw).max(1));
+    if r.saturating_sub(x)<=cw && s.saturating_sub(y)<=ch {
+        println!("{} {} {} {} 0 0 {} {}",offset(w,cw,fx,x,r),offset(h,ch,fy,y,s),cw,ch,tw,th);
+    } else {
+        let dw=tw.min(((w*th+h/2)/h).max(1));
+        let dh=th.min(((h*tw+w/2)/w).max(1));
+        let dx=(tw/2).saturating_sub(fx*dw/100).min(tw-dw);
+        let dy=(th/2).saturating_sub(fy*dh/100).min(th-dh);
+        println!("0 0 {} {} {} {} {} {}",w,h,dx,dy,dw,dh);
+    }
+    Ok(0)
+}
+
+pub fn check(args:&[String]) -> Result<i32,Error> {
+    if args.len()<4 {return Err("frame-check FRAME WxH [X,Y,W,H ...]");}
+    let im=decode(&args[2],read_file(&args[2])?,"")?;
+    if pair(&args[3])? != (im.width(),im.height()) {return Err("frame and output size differ");}
+    if im.channels()!=4 {return Err("frame must have alpha");}
+    for spec in &args[4..] {
+        let (x,y,w,h)=quad(spec)?;
+        if !im.clear_rect(x,y,w,h)? {println!("obstructed");return Ok(0);}
+    }
+    println!("clear");
+    Ok(0)
+}

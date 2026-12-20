@@ -1,0 +1,109 @@
+//! Recover disconnected clothing and accessories by evaluating a second framing.
+//! Both predictions use the same local foreground model.
+use super::{Image,Error,Sampling,Network,tensor};
+
+fn bucket(p:[u8;4]) -> usize {
+    ((p[0] as usize>>4)*16+(p[1] as usize>>4))*16+(p[2] as usize>>4)
+}
+
+fn refine(source:&Image, mut mask:Image) -> Result<Image,Error> {
+    let (w,h)=(source.w,source.h);
+    let mut fg=vec![0usize;4096];
+    let mut bg=vec![0usize;4096];
+    for i in 0..w*h {
+        let c=bucket(source.at(i));
+        if mask.data[i]>162 {fg[c]+=1;}
+        if mask.data[i]<12 {bg[c]+=1;}
+    }
+    // A soft prior from confident colors. Keep unambiguous regions fixed.
+    for i in 0..w*h {
+        let c=bucket(source.at(i));
+        let p=mask.data[i] as usize;
+        let color=(fg[c]+2)*255/(fg[c]+bg[c]+4);
+        let v=if p>=205 {255} else if p<34 {0} else {(p*4+color*2).saturating_sub(458).min(255)};
+        mask.data[i]=v as u8;
+    }
+    // Joint bilateral smoothing shrinks isolated color noise while following
+    // high-contrast boundaries in the original rather than the 320px tensor.
+    let mut buf=mask.clone();
+    for step in [3usize,1,1] {
+        for y in 0..h {
+            for x in 0..w {
+                let i=y*w+x;
+                let p=source.at(i);
+                let (mut value,mut weight)=(0usize,0usize);
+                for v in 0..5 {
+                    let yy=(y+v*step).saturating_sub(2*step).min(h-1);
+                    for u in 0..5 {
+                        let j=yy*w+(x+u*step).saturating_sub(2*step).min(w-1);
+                        let q=source.at(j);
+                        let d=(p[0].abs_diff(q[0]) as usize)+(p[1].abs_diff(q[1]) as usize)
+                            +(p[2].abs_diff(q[2]) as usize);
+                        let k=1000000/(1600+d*d);
+                        value+=k*mask.data[j] as usize;
+                        weight+=k;
+                    }
+                }
+                let avg=value/weight;
+                buf.data[i]=((avg.saturating_sub(38)*255/179).min(255)) as u8;
+            }
+        }
+        std::mem::swap(&mut mask,&mut buf);
+    }
+    // Clear detached specks without discarding meaningful separate objects.
+    let mut seen=vec![false;w*h];
+    let mut region=Vec::new();
+    for start in 0..w*h {
+        if seen[start] || mask.data[start]==0 {continue;}
+        region.clear();
+        region.push(start);
+        seen[start]=true;
+        let mut cursor=0;
+        while cursor<region.len() {
+            let at=region[cursor];
+            cursor+=1;
+            let (x,y)=(at%w,at/w);
+            for v in y.saturating_sub(1)..(y+2).min(h) {
+                for u in x.saturating_sub(1)..(x+2).min(w) {
+                    let j=v*w+u;
+                    if !seen[j] && mask.data[j]>0 {region.push(j);seen[j]=true;}
+                }
+            }
+        }
+        if region.len()*1000<w*h {
+            for &i in &region {mask.data[i]=0;}
+        }
+    }
+    Ok(mask)
+}
+
+pub fn whole(source:&Image,net:&Network,first:&Image) -> Result<Image,Error> {
+    let (width,height)=(214usize,200usize);
+    let small=source.resize(width,height,Sampling::Bilinear)?;
+    let padded=small.canvas(320,320,(320-width)/2,(320-height)/2)?;
+    let maps=net.run(tensor(&padded,2,320,320))?;
+    let mut second=Image::new(width,height,1)?;
+    let mut area=0usize;
+    for y in 0..height {
+        for x in 0..width {
+            let v=maps[0][(y+(320-height)/2)*320+x+(320-width)/2];
+            if v>=0.5 {area+=1;}
+            second.data[y*width+x]=(v*255.0) as u8;
+        }
+    }
+    // Reject a prediction of the entire padded rectangle.
+    if area*100>width*height*83 || area*100<width*height {return Ok(first.clone());}
+    let guide=source.fit(1024,1024,false)?;
+    let mut matte=second.resize(guide.w,guide.h,Sampling::Bilinear)?;
+    let base=first.resize(guide.w,guide.h,Sampling::Bilinear)?;
+    let (mut overlap,mut support)=(0usize,0usize);
+    for i in 0..guide.w*guide.h {
+        if base.data[i]>160 {
+            support+=1;
+            if matte.data[i]>95 {overlap+=1;}
+        }
+        matte.data[i]=matte.data[i].max(base.data[i]);
+    }
+    if support>0 && overlap*2<support {return Ok(first.clone());}
+    refine(&guide,matte)?.resize(source.w,source.h,Sampling::Bilinear)
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rattle Image Media"
+  short_description: "Cut out artwork, read text and batch export covers"
+  default_prompt: "Use $rattle-media to prepare covers from my artwork and show flagged crops in chat."

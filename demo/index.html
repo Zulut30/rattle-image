@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rattle Image · Real-ESRGAN neural upscaling and Codex skills</title>
-  <meta name="description" content="Compare Real-ESRGAN and Lanczos-3 on matching 2K crops. Install the Rattle Image Codex skills to upscale artwork locally and export transparent PNGs.">
+  <title>Rattle Image · Cutouts, OCR, image compression and neural upscaling</title>
+  <meta name="description" content="Compare character cutouts, OCR, image compression, smart covers and Real-ESRGAN upscaling in Rattle. Learn how to install the rattle-media Codex skill.">
   <link rel="canonical" href="https://zulut30.github.io/rattle-image/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Rattle Image · Real-ESRGAN vs Lanczos-3 at 2K">
-  <meta property="og:description" content="Compare two Real-ESRGAN models with Lanczos-3 and try the Rattle Image Codex skills.">
+  <meta property="og:title" content="Rattle Image · Character cutouts, OCR and image compression">
+  <meta property="og:description" content="Explore Rattle Image cutouts, multilingual OCR, cover crops and 2K upscaling. Install the rattle-media skill for Codex.">
   <meta property="og:url" content="https://zulut30.github.io/rattle-image/">
   <meta property="og:image" content="https://zulut30.github.io/rattle-image/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -16,27 +16,69 @@
   <meta property="og:image:alt" content="Rattle Image and three versions of a pixel art sunset">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Rattle Image · An image processing CLI written in Rattle">
-  <meta name="twitter:description" content="Compare neural upscaling and Lanczos-3 with Rattle Image, then try the local Codex skills.">
+  <meta name="twitter:description" content="Compare cutouts, OCR, compression and neural upscaling with the local Rattle Image CLI.">
   <meta name="twitter:image" content="https://zulut30.github.io/rattle-image/social-preview.png">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Rattle Image","codeRepository":"https://github.com/Zulut30/rattle-image","url":"https://zulut30.github.io/rattle-image/","programmingLanguage":"Rattle","description":"An independent image processing library and CLI in Rattle with Real-ESRGAN neural upscaling, Lanczos-3, PNG and QOI codecs, Codex skills and AnTT proofs for selected kernels.","license":"https://github.com/Zulut30/rattle-image/blob/main/LICENSE","image":"https://zulut30.github.io/rattle-image/social-preview.png"}
+  {"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Rattle Image","codeRepository":"https://github.com/Zulut30/rattle-image","url":"https://zulut30.github.io/rattle-image/","programmingLanguage":"Rattle","description":"An independent image processing library and CLI in Rattle with Real-ESRGAN neural upscaling, Lanczos-3, PNG, JPEG output, QOI, OCR, the rattle-media Codex skill and AnTT proofs for selected kernels.","license":"https://github.com/Zulut30/rattle-image/blob/main/LICENSE","image":"https://zulut30.github.io/rattle-image/social-preview.png"}
   </script>
   <link rel="icon" href="logo.svg">
   <link rel="stylesheet" href="style.css">
   <script defer src="data.js"></script>
   <script defer src="main.js"></script>
+  <script defer src="media.js"></script>
 </head>
 <body>
 <header><nav>
   <a class="brand" href="#top"><img src="logo.svg" alt="" width="42" height="42">Rattle Image</a>
-  <a href="#upscale">Upscale</a><a href="#cuts">Art cuts</a><a href="#skills">Skills</a><a href="#effects">Filters</a>
-  <a href="#batch">Batch</a><a href="docs/CLI.html">Docs ↗</a><a id="github" href="https://github.com/Zulut30/rattle-image">Star on GitHub ↗</a>
+  <a href="#media">Media</a><a href="#upscale">Upscale</a><a href="#cuts">Art cuts</a><a href="#skills">Skills</a><a href="#effects">Filters</a>
+  <a href="docs/CLI.html">Docs ↗</a><a id="github" href="https://github.com/Zulut30/rattle-image">Star on GitHub ↗</a>
 </nav></header>
 <main id="top">
-  <section id="upscale" aria-labelledby="hero">
+  <section id="media" aria-labelledby="media-title">
+    <div class="media-intro">
+      <div><small>Rattle Image / Codex skill</small>
+        <h1 id="media-title">From artwork to assets<span>.</span></h1>
+        <p>Compare real exports from the Rattle CLI. Drag the divider to inspect the edges.</p>
+      </div>
+      <a class="media-install" href="#media-install">Install $rattle-media ↘</a>
+    </div>
+    <div id="media-tabs" role="group" aria-label="Media tools">
+      <button data-tool="cut" aria-pressed="true">Cutout</button><button data-tool="layers">Layers</button>
+      <button data-tool="detect">Detection</button><button data-tool="ocr">OCR</button>
+      <button data-tool="covers">Covers</button><button data-tool="expand">Expand</button><button data-tool="compress">Compress</button>
+    </div>
+    <div class="media-grid">
+      <div class="canvas">
+        <div class="frame" id="media-frame">
+          <div class="media-half" id="media-left"><img id="media-before" src="gallery/art/panda.png" alt="Original red panda illustration"></div>
+          <div class="media-half" id="media-right"><img id="media-after" src="gallery/media/whole.png" alt="Automatic cutout of the red panda"><div id="media-boxes"></div></div>
+          <span class="tag" id="media-a">Source</span><span class="tag" id="media-b">Full subject</span>
+          <div class="line" aria-hidden="true"><i>‹ ›</i></div>
+          <input type="range" min="0" max="100" value="44" id="media-slider" aria-label="Show more of the before image">
+        </div>
+        <div class="bar media-bar">
+          <div role="group" aria-label="Comparison view" class="switch">
+            <button data-split="100">Before</button><button data-split="44" aria-pressed="true">Split</button><button data-split="0">After</button>
+          </div>
+          <a id="media-get" href="gallery/media/whole.png" download>Download PNG ↓</a>
+        </div>
+      </div>
+      <aside class="media-panel">
+        <small id="media-index">01 / Cutout</small>
+        <h2 id="media-name" aria-live="polite">Keep the scarf.</h2>
+        <div id="media-options" role="group" aria-label="Example"></div>
+        <p id="media-caption"></p>
+        <div id="media-info"></div>
+        <div class="media-actions"><a id="media-data" href="gallery/media/mask.png">View mask ↗</a><a id="media-link" href="?media=whole#media">Link to example ↗</a></div>
+      </aside>
+    </div>
+    <div class="command"><code id="media-command"></code><button id="media-copy" aria-live="polite">Copy prompt</button></div>
+    <p class="aside-note">These are pre-rendered examples. The browser shows the images and measured boxes. <a href="docs/MEDIA.html">Media guide ↗</a> · <a href="#upscale">Compare neural upscaling ↓</a> · <a href="#batch">Batch recipes ↓</a></p>
+  </section>
+  <section class="block" id="upscale" aria-labelledby="hero">
     <div class="intro">
       <div>
-        <h1 id="hero">Neural upscaling in Rattle<span>.</span></h1>
+        <h2 id="hero">Neural upscaling in Rattle.</h2>
         <p>Compare Lanczos-3 with Real-ESRGAN on the same 600 × 400 illustration.<br>
         The <a href="https://github.com/anthropics/rattle">Rattle</a> CLI rendered each PNG locally. <a href="#skills">Try it in Codex ↘</a></p>
       </div>
@@ -109,10 +151,24 @@
 
   <section class="block" id="skills">
     <small>Codex skills / Local workflows</small>
-    <h2>Run Real-ESRGAN in Codex.</h2>
+    <h2 id="media-install">Install $rattle-media.</h2>
+    <p>Clone the repository and <a href="docs/BUILD.html">build the Linux x86-64-v3 CLI</a> first. From the checkout root, use Python 3.12+ to link the three skills. The source preview v0.1.0 predates them.</p>
+    <div class="command"><code id="media-setup">python3 scripts/install-skills.py
+python3 scripts/art.py assets/gallery/art/panda.png</code><button id="media-setup-copy">Copy</button></div>
+    <h3>Prepare local vision models</h3>
+    <p>Only automatic cutouts, detection, OCR and covers need the five models. Compression and manual layers work without them.</p>
+    <div class="command"><code id="media-models">python3 -m venv .cache/weights-tools
+.cache/weights-tools/bin/python -m pip install -r scripts/requirements-vision.txt
+.cache/weights-tools/bin/python scripts/prepare-vision.py</code><button id="media-models-copy">Copy</button></div>
+    <p>Open the checkout in Codex and type <code>$rattle-media</code>. Restart Codex if needed. Choose a prompt below or copy one from <a href="#media">the comparison</a>. <a href="docs/MEDIA.html">Review settings and paid outpainting ↗</a></p>
+    <div class="prompts">
+      <div><strong>Character cutout</strong><code id="prompt-whole">$rattle-media Cut out the full red panda in assets/gallery/art/panda.png. Keep the scarf and body. Show the mask before adding a warm outline.</code><button id="prompt-whole-copy">Copy prompt</button></div>
+      <div><strong>Web exports</strong><code id="prompt-web">$rattle-media Optimize assets/gallery/art with --web at quality 92. Keep transparent images as PNGs. Save copies and report the byte savings.</code><button id="prompt-web-copy">Copy prompt</button></div>
+    </div>
+    <h3>Also available · neural upscaling and art cuts</h3>
     <p>Use the <a href="https://github.com/Zulut30/rattle-image">main branch</a>, Python 3.12+ and a recent <code>dist/rimg</code> with <code>--sr4x</code>. <a href="docs/BUILD.html">Build the CLI on Linux x86-64-v3 ↗</a></p>
     <h3>1. Link the skills and prepare a model</h3>
-    <p>Run these commands from the repository root. The installer links both skills. The model download runs once. Images stay on your machine.</p>
+    <p>Run these commands from the repository root. Skip installation if the three skills are linked. The separate Real-ESRGAN model is for upscaling.</p>
     <div class="command"><code id="install-code">python3 scripts/install-skills.py
 python3 scripts/prepare-sr.py --model general
 python3 scripts/art.py assets/gallery/art/panda.png</code><button id="install-copy" aria-live="polite">Copy</button></div>

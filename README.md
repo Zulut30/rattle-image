@@ -18,6 +18,40 @@
   <a href="docs/VERIFICATION.md"><img alt="AnTT scope" src="https://img.shields.io/badge/AnTT-model_%2B_kernels-65549b"></a>
 </p>
 
+## Rattle Media for Codex
+
+[Open the before and after gallery](https://zulut30.github.io/rattle-image/#media) · [Install `$rattle-media`](docs/MEDIA.md#install) · [Try the skill](skills/rattle-media/SKILL.md)
+
+| Single pass | Automatic full subject | Edited mask, glow and frame |
+| --- | --- | --- |
+| [![Single pass retains the head and clasp](assets/gallery/media/salient.png)](https://zulut30.github.io/rattle-image/?media=compare#media) | [![Two passes recover the body and scarf](assets/gallery/media/whole.png)](https://zulut30.github.io/rattle-image/?media=whole#media) | [![Edited cutout composited on a warm backdrop](assets/gallery/media/framed.png)](https://zulut30.github.io/rattle-image/?media=frame#media) |
+
+The two-pass cutout keeps the scarf and body in this example. Some scenery remains along the bottom. The last image uses [explicit polygon edits](scripts/render-media.sh), an outline, glow, a separate backdrop and a transparent frame. [Compare the mask edits](https://zulut30.github.io/rattle-image/?media=edit#media).
+
+| Workflow | Before and after | Download |
+| --- | --- | --- |
+| Face and subject detection | [Face box](https://zulut30.github.io/rattle-image/?media=face#media) · [Subject focus](https://zulut30.github.io/rattle-image/?media=object#media) | [Coordinates](assets/gallery/media/face.json) |
+| Multilingual OCR | [Raw reading](https://zulut30.github.io/rattle-image/?media=ocr#media) · [Two corrected lines](https://zulut30.github.io/rattle-image/?media=correct#media) | [Reviewed CSV](assets/gallery/media/reviewed.csv) |
+| Covers | [Change focus](https://zulut30.github.io/rattle-image/?media=focus#media) · [Seven presets and a custom tile](https://zulut30.github.io/rattle-image/?media=shorts#media) | [Profile](assets/gallery/media/sizes.json) |
+| Layers | [Outline](https://zulut30.github.io/rattle-image/?media=outline#media) · [Glow](https://zulut30.github.io/rattle-image/?media=glow#media) · [Composite](https://zulut30.github.io/rattle-image/?media=overlay#media) | [Frame](assets/gallery/media/frame.png) |
+| Extra canvas | [Local blur fill](https://zulut30.github.io/rattle-image/?media=expand#media) · [API preflight](https://zulut30.github.io/rattle-image/?media=outpaint#media) | [Local result](assets/gallery/media/backdrop.png) |
+
+### Smaller web exports
+
+On the same **20 gallery PNGs** in `assets/gallery/art` and its `sr` folder, each processed separately, the two modes produced the following results. Actual savings depend on the input.
+
+| Mode | Input | Output | Saved |
+| --- | ---: | ---: | ---: |
+| [Lossless PNG](assets/gallery/media/lossless.json) | 26.18 MB | 23.00 MB | 12.1% |
+| [Web · quality 92](assets/gallery/media/compression.json) | 26.18 MB | 9.10 MB | 65.2% |
+
+Web mode exported 13 lossy JPEGs with full 4:4:4 color and retained seven PNGs. [Inspect matching 2K details](https://zulut30.github.io/rattle-image/?media=detail#media) or download the [original](assets/gallery/art/panda-2k.png) and [JPEG](assets/gallery/media/web.jpg). PNG remains the default for pixel-exact work. Neither workflow overwrites the source.
+
+```sh
+python3 scripts/studio.py optimize assets/gallery/art output/web --web --quality 92
+python3 scripts/studio.py optimize assets/gallery/art/sr output/web-sr --web --quality 92
+```
+
 ## Neural upscaling before and after
 
 [Compare the full image and two close-ups](https://zulut30.github.io/rattle-image/#upscale) · [Install the Codex skill](#install-and-use-the-codex-skills) · [Rattle inference code](src/super_resolution.rt)
@@ -50,7 +84,7 @@ rimg verify assets/gallery/summit.png b.png
 
 Want to see what a real Rattle program looks like? Start with the [26-line pixel permutation](src/scramble.rt), follow the [Rattle contracts](kernels/src/lib.rt) and read the [AnTT proof](model/src/Lib.antt). Then compare a whole image with [the CLI](cli/src/main.rt). You can also combine resize, color adjustments and filters in one command.
 
-The [pixel operations](src), [PNG and QOI codecs](codecs/src) and [command-line tool](cli/src) are written in Rattle (`.rt`). Python runs reference tests and project tooling. TypeScript powers the gallery.
+The [pixel operations](src), [PNG, QOI and JPEG output codecs](codecs/src) and [command-line tool](cli/src) are written in Rattle (`.rt`). Python handles model preparation, job orchestration, reports, optional API transport and reference tests. TypeScript powers the gallery.
 
 The development version is **0.2.0-dev**. The [native Bazel build](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) passed Rattle’s executable safety check for **v0.1.0**. The quick development build skips proofs. Use trusted files.
 
@@ -90,7 +124,34 @@ The [reusable plan](assets/gallery/art/plan.json) renders all nine outputs. The 
 
 ## Install and use the Codex skills
 
-Clone the main branch and [build the CLI](docs/BUILD.md) on Linux x86-64-v3. Rebuild older development binaries for `--sr4x`. The v0.1.0 archive predates these tools. From the repository root with Python 3.12+ and a working `dist/rimg`, run
+### Install rattle-media
+
+After [building the CLI](docs/BUILD.md) from the current checkout, run these commands from its root with Python 3.12+. The first line links all three skills into `~/.agents/skills`. The remaining lines prepare the local vision weights. You can skip the weights for compression and manual compositing.
+
+```sh
+python3 scripts/install-skills.py
+python3 -m venv .cache/weights-tools
+.cache/weights-tools/bin/python -m pip install -r scripts/requirements-vision.txt
+.cache/weights-tools/bin/python scripts/prepare-vision.py
+```
+
+Open the checkout in Codex, restart it if the skill is missing, then try
+
+```text
+$rattle-media Cut out the whole red panda in assets/gallery/art/panda.png.
+Check the scarf and body, show me the mask, then add a warm 4 px stroke.
+```
+
+```text
+$rattle-media Prepare all cover sizes plus a 512 × 512 tile. Keep all labels.
+Show small text here for review. Keep the job local.
+```
+
+[Advanced usage and limitations](docs/MEDIA.md) · [Review the OCR transcript](docs/MEDIA.md#read-text-and-locate-subjects) · [Optional outpainting with a budget](docs/MEDIA.md#paid-outpainting)
+
+### Upscaling and geometric cuts
+
+Clone the main branch and [build the CLI](docs/BUILD.md) on Linux x86-64-v3. Rebuild older development binaries for `--sr4x` and media analysis. The v0.1.0 archive predates these tools. From the repository root with Python 3.12+ and a working `dist/rimg`, run
 
 ```sh
 python3 scripts/install-skills.py
@@ -98,7 +159,7 @@ python3 scripts/prepare-sr.py --model general
 python3 scripts/art.py assets/gallery/art/panda.png
 ```
 
-Expect `600x400 channels=3 bytes=720000`. The installer links both skills under `~/.agents/skills`. Skip model preparation if you only need conventional resizing or crops. Keep the checkout in place, open it in Codex and use one prompt at a time.
+Expect `600x400 channels=3 bytes=720000`. The installer links all three skills under `~/.agents/skills`. Skip model preparation if you only need conventional resizing or crops. Keep the checkout in place, open it in Codex and use one prompt at a time.
 
 ```text
 $rattle-upscale Use Real-ESRGAN general on assets/gallery/art/panda.png. Save a 2K PNG and a separate Lanczos-3 copy. Show matching crops of the eyes and compass.
@@ -108,7 +169,14 @@ $rattle-upscale Use Real-ESRGAN general on assets/gallery/art/panda.png. Save a 
 $rattle-art-cuts Cut a 640 px circle and a rounded 4:5 card from assets/gallery/art/panda.png. Keep both ears visible.
 ```
 
-[Neural setup and examples](docs/SKILLS.md#neural-upscaling-in-codex) · [Troubleshooting and removal](docs/SKILLS.md#troubleshooting-and-removal) · [Upscale skill](skills/rattle-upscale/SKILL.md) · [Art cuts skill](skills/rattle-art-cuts/SKILL.md)
+```text
+$rattle-media Optimize the PNGs in assets/gallery/art and report the exact savings.
+Keep all pixels, metadata and originals.
+```
+
+[Media setup and examples](docs/MEDIA.md) cover local face and subject detection, multilingual OCR, cutouts, outlines, glows, layered frames and seven cover presets. Prepare the five vision models separately for automatic analysis. Codex shows flagged previews before export. Optional outpainting sends a resized reference to an external API only when explicitly enabled with a budget.
+
+[Neural setup and examples](docs/SKILLS.md#neural-upscaling-in-codex) · [Troubleshooting and removal](docs/SKILLS.md#troubleshooting-and-removal) · [Upscale skill](skills/rattle-upscale/SKILL.md) · [Art cuts skill](skills/rattle-art-cuts/SKILL.md) · [Media skill](skills/rattle-media/SKILL.md)
 
 ## Process a folder with Rattle
 
@@ -199,12 +267,13 @@ The [72 v0.1.0 samples](benchmarks/results.json) cover eight operations at three
 
 ## Supported formats
 
-| Format | Read and write |
+| Format | Support |
 |---|---|
 | RAW | Gray, RGB, RGBA. Supply dimensions and channels on input |
 | PGM / PPM | Binary P5 / P6, maxval 255 |
 | PNG | Non-interlaced 8-bit gray, RGB and RGBA subset |
 | QOI | RGB and RGBA. Compact run, index and literal encoder |
+| JPEG | Baseline 4:4:4 output only via `rimg web` for eligible PNGs |
 
 ## CLI documentation
 

@@ -1,6 +1,6 @@
 # Install and use the Rattle Image Codex skills
 
-Use `$rattle-upscale` for a larger copy of the whole image. Use `$rattle-art-cuts` to frame a subject, apply a mask or cut a sheet into tiles. Both skills call the local Rattle CLI. You can [compare the outputs](https://zulut30.github.io/rattle-image/#upscale) without installing anything.
+Use `$rattle-upscale` for a larger copy of the whole image. Use `$rattle-art-cuts` to frame a subject, apply a mask or cut a sheet into tiles. Use `$rattle-media` for multilingual text, subject masks, covers and lossless PNG optimization. All three skills call the local Rattle CLI. You can [compare the outputs](https://zulut30.github.io/rattle-image/#upscale) without installing anything.
 
 ## 1. Prepare the image processor
 
@@ -24,7 +24,7 @@ python3 scripts/install-skills.py
 python3 scripts/art.py assets/gallery/art/panda.png
 ```
 
-Expect `600x400 channels=3 bytes=720000`. This checks that the local executable can read the demo PNG. The installer creates two links under `~/.agents/skills` and keeps existing unrelated files intact. Keep the checkout in place. Updating it updates the linked instructions.
+Expect `600x400 channels=3 bytes=720000`. This checks that the local executable can read the demo PNG. The installer creates three links under `~/.agents/skills` and keeps existing unrelated files intact. Keep the checkout in place. Updating it updates the linked instructions.
 
 Open the checkout in Codex and type `$` to choose a skill, or paste one of the prompts below. If the skills do not appear, restart Codex. See the [Codex skill discovery guide](https://learn.chatgpt.com/docs/build-skills) for supported scopes and symlinks.
 
@@ -110,6 +110,21 @@ python3 scripts/art.py assets/gallery/art/panda.png output/gallery --plan assets
 
 The [gallery plan](https://github.com/Zulut30/rattle-image/blob/main/assets/gallery/art/plan.json) creates three enlargements and six crops. Each job starts from the same original. For a different composition, adjust the rectangles or use the focal point option of `--cover`. Use `rimg batch` for one recipe applied to a folder of images.
 
+## 6. Process a media folder
+
+```text
+$rattle-media Optimize my PNG folder and report how many bytes each file saved.
+```
+
+For automatic covers, masks and OCR, complete the [one-time model setup](MEDIA.md#install). Then ask for a set in chat.
+
+```text
+$rattle-media Export all seven cover sizes and a 512 × 512 tile. Keep all labels.
+Show me small text for review and keep the job local.
+```
+
+[Review a cover, correct an OCR line or set up capped outpainting](MEDIA.md).
+
 ## Troubleshooting and removal
 
 - **Unknown operation** — rebuild the CLI from main. A version number alone cannot confirm support for `--sr4x`.
@@ -117,7 +132,7 @@ The [gallery plan](https://github.com/Zulut30/rattle-image/blob/main/assets/gall
 - **Command missing** — check `dist/rimg` or set `RIMG` before starting Codex. A skill link alone cannot run image operations.
 - **Skill missing** — check the links in `~/.agents/skills`. If an older installation already links these names in `~/.codex/skills`, keep a single installation. A standalone copy of a skill folder lacks the repository helper.
 - **Output exists** — choose a fresh filename or output folder. The helper protects existing files and stops on the first error.
-- **Unsupported input** — use non-interlaced 8-bit gray, RGB or RGBA PNG, binary PGM or PPM, or supported QOI. The pixel limit is 16,777,216 and the side limit is 16,384. The encoder drops metadata.
+- **Unsupported input** — use non-interlaced 8-bit gray, RGB or RGBA PNG, binary PGM or PPM, or supported QOI. The pixel limit is 16,777,216 and the side limit is 16,384. Image transforms drop metadata. Pure PNG recompression preserves it.
 
 To remove only the links installed by this checkout, run
 
