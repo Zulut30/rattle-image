@@ -72,3 +72,12 @@ Added circle, ellipse, rounded rectangle, diamond and flat-top hexagon masks. Co
 
 ## Artwork skills and regression tests
 Created and validated the rattle-upscale and rattle-art-cuts skills. The helper stages user files, dispatches CLI jobs and supports uneven grids. Reusing a temporary filename on the shared VM mount caused a write failure during a multi-output run. Distinct temporary result names fixed it. A fresh nine-file plan and cold-start reproduction succeeded. Tested the trigger paths through the installed skill links. All 444 direct CLI calls and the launcher integration passed locally, including reference convolution, exact centered 3× sampling, focal crops, five masks and uneven tiles. The conditional library and CLI checks completed against dependency contracts. Full native executable verification remains pending for 0.2.0-dev.
+
+## Public art gallery · render inputs
+Prepared a separate red panda illustration with image generation. Rattle downsampled it to the 600 × 400 RGB input shipped in the gallery. Ran scripts/art.py with the committed plan for all three upscales and six shaped exports. The 1800 × 1200 result returned Pixel Difference: 0 after centered nearest sampling back to 600 × 400. The two README details show the matching eye region using nearest-neighbor enlargement of the input and a crop of the 2K output. The private artwork and its exports are excluded.
+
+## Public art gallery · site and skills
+Added a before/after slider with three output choices and linked detail views. Six PNG cuts show their source rectangles and copyable commands. The new skills page covers setup, runtime requirements, prompts, custom templates, plans, grids and removal. Switched new installations to the user-level .agents/skills folder. The skill instructions also resolve existing .codex/skills links. The installer passed repeated setup, collision and removal checks under an isolated HOME.
+
+## Public art gallery · checks
+Reproduced the gallery plan and both README detail views with Rattle and compared every decoded pixel. Verified all six alpha ranges and the 3× round trip. Tested the documented install and removal in an isolated home, including the real CLI info command. The Pages build checked seven HTML pages. Browser checks covered three scales, three viewpoints, six shapes, the original filters, prompt copying and PNG downloads. Viewport widths ranged from 320 to 1260 px. The 0.1.0 tag and archives are unchanged.

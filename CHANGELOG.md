@@ -2,6 +2,7 @@
 
 ## 0.2.0-dev · Unreleased
 
+- Added a public red panda comparison, six transparent crops and a downloadable nine-output recipe. The skills guide and installer cover both Codex workflows.
 - Added Lanczos-3 for exact and long-edge resizing, focal cover crops, five geometric shapes and custom alpha or luminance masks.
 - Added optional Codex skills for artwork resizing and shaped cuts. The local helper can also split grids or run several recipes on the same input.
 - Process a directory with ordered CLI operations and optional format conversion. Existing outputs are protected and colliding names produce per-file errors.

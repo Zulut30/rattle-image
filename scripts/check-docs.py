@@ -19,6 +19,28 @@ for scene in ('summit','harbor'):
     assert (g/f'{scene}.png').is_file()
 for scene in ('summit','harbor','fullHD'):
     assert gallery['comparisons'][scene] == 'Pixel Difference: 0'
+art = g/'art'
+plan = json.loads((art/'plan.json').read_text())
+sizes = {
+    'panda.png': (600,400), 'before.png': (512,256), 'after.png': (512,256),
+    'panda-2k.png': (2048,1365), 'panda-detail.png': (2048,1365), 'panda-3x.png': (1800,1200),
+}
+for name,args in plan.items():
+    if name.startswith('panda-'):
+        continue
+    assert args[::2] == ['--crop','--long-edge','--shape'], name
+    x,y,w,h = map(int,args[1].split(','))
+    assert 0 <= x < x+w <= 600 and 0 <= y < y+h <= 400
+    scale = int(args[3])/max(w,h)
+    sizes[name] = (round(w*scale),round(h*scale))
+assert set(plan) == {name+'.png' for name in (
+    'panda-2k','panda-detail','panda-3x','avatar','hexagon','oval','banner','card','compass')}
+for name,shape in sizes.items():
+    with (art/name).open('rb') as f:
+        header = f.read(26)
+    assert header[:8] == b'\x89PNG\r\n\x1a\n'
+    assert tuple(int.from_bytes(header[i:i+4],'big') for i in (16,20)) == shape, name
+    assert header[25] == (6 if name in plan and '--shape' in plan[name] else 2), name
 batch = g/'batch'
 recipes = json.loads((batch/'recipes.json').read_text())
 assert set(recipes) == {'catalog', 'sprite', 'edges'}

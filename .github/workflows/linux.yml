@@ -83,6 +83,7 @@ jobs:
           python3 tests/vectors.py
           python3 tests/workflows.py
           python3 tests/art.py
+          python3 tests/gallery.py
           export BENCH_CPU="$(lscpu | awk -F ': +' '/^Model name:/{print $2; exit}')"
           export BENCH_ENGINE="GitHub Actions ubuntu-24.04, native x86-64, $(nproc) vCPUs"
           export BENCH_BUILD="scripts/dev.sh -O3, no program verdict"
@@ -105,3 +106,4 @@ jobs:
           python3 tests/vectors.py
           python3 tests/workflows.py
           python3 tests/art.py
+          python3 tests/gallery.py

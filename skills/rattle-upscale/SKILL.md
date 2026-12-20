@@ -8,7 +8,9 @@ description: Enlarge original artwork, photos or pixel sprites with the local Ra
 Resolve this skill's real directory through its install symlink. The project root is two directories above it. Set the helper path once in the shell, or substitute the skill's supplied path when the installation differs.
 
 ```sh
-root="$(cd -P "${CODEX_HOME:-$HOME/.codex}/skills/rattle-upscale" && cd ../.. && pwd -P)"
+skill="$HOME/.agents/skills/rattle-upscale"
+if [ ! -f "$skill/SKILL.md" ]; then skill="${CODEX_HOME:-$HOME/.codex}/skills/rattle-upscale"; fi
+root="$(cd -P "$skill" && cd ../.. && pwd -P)"
 art="$root/scripts/art.py"
 python3 "$art" "$input"
 ```

@@ -1,0 +1,11 @@
+{
+  "panda-2k.png": ["--long-edge", "2048"],
+  "panda-detail.png": ["--detail", "22", "--long-edge", "2048"],
+  "panda-3x.png": ["--long-edge", "1800"],
+  "avatar.png": ["--crop", "4,0,400,400", "--long-edge", "640", "--shape", "circle"],
+  "card.png": ["--crop", "45,0,320,400", "--long-edge", "720", "--shape", "rounded:42"],
+  "hexagon.png": ["--crop", "0,0,416,360", "--long-edge", "624", "--shape", "hexagon"],
+  "oval.png": ["--crop", "36,0,336,400", "--long-edge", "600", "--shape", "ellipse"],
+  "compass.png": ["--crop", "128,222,136,136", "--long-edge", "440", "--shape", "diamond"],
+  "banner.png": ["--crop", "360,60,240,135", "--long-edge", "800", "--shape", "rounded:24"]
+}

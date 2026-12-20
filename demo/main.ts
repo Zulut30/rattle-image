@@ -64,6 +64,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-scene]')) {
 el('share').onclick = async () => {
     const link = new URL('https://zulut30.github.io/rattle-image/');
     link.search = new URLSearchParams({scene, filter: active}).toString();
+    link.hash = 'effects';
     if (location.origin === link.origin) history.replaceState(null, '', link.href);
     try {
         await navigator.clipboard.writeText(link.href);
@@ -76,6 +77,7 @@ el('share').onclick = async () => {
 function copyCommand(buttonId: string, codeId: string) {
     const button = el(buttonId);
     const code = el(codeId);
+    const original = button.textContent;
     button.onclick = async () => {
         try {
             await navigator.clipboard.writeText(code.textContent!);
@@ -87,7 +89,7 @@ function copyCommand(buttonId: string, codeId: string) {
             window.getSelection()?.addRange(range);
             button.textContent = 'Selected';
         }
-        setTimeout(() => { button.textContent = 'Copy'; },1800);
+        setTimeout(() => { button.textContent = original; },1800);
     };
 }
 copyCommand('copy','command');
@@ -140,3 +142,75 @@ if (repo) {
 sizeChoice.onchange = updateRows;
 render();
 updateRows();
+
+declare const artPlan: Record<string, string[]>;
+const artBase = 'gallery/art/';
+const source = 'assets/' + artBase + 'panda.png';
+const artCompare = el('art-compare');
+const artSplit = el<HTMLInputElement>('art-split');
+artSplit.oninput = () => artCompare.style.setProperty('--x',artSplit.value + '%');
+const notes: Record<string,string> = {
+    'panda-2k':'Keep the full frame. Lanczos-3 interpolates between existing pixels without inventing new objects.',
+    'panda-detail':'Apply a 22% unsharp mask before resizing. Compare the whiskers and the edges of the compass.',
+    'panda-3x':'Every third pixel center lines up with the source. Sampling back at those centers gave zero differing RGB pixels on this image.',
+};
+const outputs = document.querySelectorAll<HTMLButtonElement>('[data-output]');
+function showOutput(key: string) {
+    const file = key + '.png';
+    const triple = key === 'panda-3x';
+    const link = el<HTMLAnchorElement>('art-save');
+    link.href = image('art-after').src = artBase + file;
+    link.textContent = triple ? 'Save 3× PNG ↓' : key === 'panda-detail' ? 'Save 2K + detail PNG ↓' : 'Save 2K PNG ↓';
+    el('art-label').textContent = triple ? 'After · 1800 × 1200' : 'After · 2048 × 1365';
+    el('art-note').textContent = notes[key];
+    el('art-command').textContent = ['rimg',source,file,...artPlan[file]].join(' ');
+    for (const b of outputs) b.setAttribute('aria-pressed',String(b.dataset.output === key));
+}
+for (const b of outputs) b.onclick = () => showOutput(b.dataset.output!);
+showOutput('panda-2k');
+const zooms = document.querySelectorAll<HTMLButtonElement>('[data-zoom-to]');
+for (const button of zooms) button.onclick = () => {
+    artCompare.dataset.zoom = button.dataset.zoomTo;
+    for (const b of zooms) b.setAttribute('aria-pressed',String(b === button));
+};
+
+const cuts: Record<string,string> = {
+    avatar:'Circle', card:'Card', hexagon:'Hexagon', oval:'Oval', compass:'Diamond', banner:'Banner',
+};
+function chooseCut(key: string) {
+    const file = key + '.png';
+    const flags = artPlan[file];
+    const [x,y,w,h] = flags[1].split(',').map(Number);
+    const scale = Number(flags[3])/Math.max(w,h);
+    Object.assign(el('cut-window').style,{
+        left: x/6+'%', top:y/4+'%', width:w/6+'%', height:h/4+'%',
+    });
+    el('cut-region').textContent = 'Source region · ' + w + ' × ' + h + ' px at (' + x + ', ' + y + ')';
+    el('cut-size').textContent = cuts[key] + ' · ' + Math.round(w*scale) + ' × ' + Math.round(h*scale) + ' · RGBA';
+    el<HTMLAnchorElement>('cut-save').href = artBase + file;
+    el('cut-save').textContent = 'Save ' + cuts[key].toLowerCase() + ' PNG ↓';
+    el('cut-command').textContent = ['rimg',source,file,...flags].join(' ');
+    for (const b of el('cut-options').querySelectorAll('button')) {
+        b.setAttribute('aria-pressed',String(b.dataset.cut === key));
+    }
+}
+for (const [key,label] of Object.entries(cuts)) {
+    const b = document.createElement('button');
+    const thumb = new Image();
+    thumb.alt = '';
+    thumb.loading = 'lazy';
+    thumb.src = artBase + key + '.png';
+    b.dataset.cut = key;
+    b.append(thumb,label);
+    b.onclick = () => chooseCut(key);
+    el('cut-options').append(b);
+}
+chooseCut('avatar');
+for (const key of ['art','cut','install','prompt-up','prompt-cut']) {
+    const codeId = key === 'install' ? 'install-code' : key.startsWith('prompt') ? key : key+'-command';
+    copyCommand(key+'-copy',codeId);
+}
+// Keep the filter deep links shared by the original gallery useful.
+if (!location.hash && (params.has('scene') || effects.has(initial))) {
+    el('effects').scrollIntoView();
+}

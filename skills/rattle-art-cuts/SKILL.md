@@ -8,7 +8,9 @@ description: Cut existing art into round avatars, shaped PNGs, banners, cards, c
 Resolve this skill's real path through its install symlink. The project root is two directories above it. Substitute the supplied skill path for another installation.
 
 ```sh
-root="$(cd -P "${CODEX_HOME:-$HOME/.codex}/skills/rattle-art-cuts" && cd ../.. && pwd -P)"
+skill="$HOME/.agents/skills/rattle-art-cuts"
+if [ ! -f "$skill/SKILL.md" ]; then skill="${CODEX_HOME:-$HOME/.codex}/skills/rattle-art-cuts"; fi
+root="$(cd -P "$skill" && cd ../.. && pwd -P)"
 art="$root/scripts/art.py"
 python3 "$art" "$input"
 ```

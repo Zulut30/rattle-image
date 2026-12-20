@@ -29,6 +29,8 @@ RIMG=dist/rimg python tests/check.py
 RIMG=dist/rimg python tests/vectors.py
 RIMG=dist/rimg python tests/workflows.py
 RIMG=dist/rimg python tests/art.py
+RIMG=dist/rimg python tests/gallery.py
+python tests/skills.py
 scripts/check-model.sh
 python scripts/check-kernels.py --negative
 bazel build //checks:libraries //checks:cli
@@ -45,6 +47,7 @@ RIMG=bazel-bin/cli/rimg python tests/check.py
 RIMG=bazel-bin/cli/rimg python tests/vectors.py
 RIMG=bazel-bin/cli/rimg python tests/workflows.py
 RIMG=bazel-bin/cli/rimg python tests/art.py
+RIMG=bazel-bin/cli/rimg python tests/gallery.py
 ```
 
 ## Local Apple Silicon lab
@@ -55,16 +58,11 @@ On the prepared machine, start the existing profile if stopped with `colima star
 
 ## Optional Codex skills
 
-From the repository root, link the two skills into the local skill directory. Keep the checkout available so the skills can resolve the shared helper.
+The [skill guide](SKILLS.md) covers installation, prompts, a grid example and removal. Once the local executable is ready, run
 
 ```sh
-dir="${CODEX_HOME:-$HOME/.codex}/skills"
-mkdir -p "$dir"
-for name in rattle-upscale rattle-art-cuts; do
-  if [ ! -e "$dir/$name" ] && [ ! -L "$dir/$name" ]; then
-    ln -s "$PWD/skills/$name" "$dir/$name"
-  fi
-done
+python3 scripts/install-skills.py
+python3 scripts/art.py assets/gallery/art/panda.png
 ```
 
 The helper uses dist/rimg by default. Set RIMG to override the executable command. On the prepared Apple Silicon setup it calls scripts/colima-run.sh, starting the existing profile if necessary and stopping it only when the helper started it. No VM or compiler is installed by the skills. See [artwork recipes](CLI.md).
@@ -83,6 +81,21 @@ python3 serve.py
 ```
 
 The first command draws original pixel art from a fixed seed. The second runs the CLI for every plate and records the real comparisons. The third draws an original camera fixture and runs the three folder recipes through rimg. The fourth uses Pillow for composition and type and FFmpeg with libx264 for a silent 16-second film. It needs the generated .cache/frames folder. The original build used FFmpeg 9.0.2 with Arial Bold and Andale Mono on macOS. DejaVu Sans Bold and DejaVu Sans Mono are Linux fallbacks. Font and encoder versions affect presentation bytes. The browser uses pregenerated PNGs. The site can build directly from the tracked assets, without any native toolchain. Node 24.16.0 and TypeScript 5.9.3 were used. Serve demo/dist at localhost port 8787 or open its index.html. Set GITHUB_REPOSITORY to the real owner/name at build time for the project link. Otherwise the header links to the original project. Local builds do not deploy. The main branch deploys via GitHub Pages.
+
+### Reproduce the art comparisons
+
+The gallery uses a separate AI-generated red panda illustration reduced with Rattle to a 600 × 400 RGB input. All outputs come from that checked-in input. To reproduce the three upscales and six transparent cutouts in a fresh directory, run
+
+```sh
+python3 scripts/art.py assets/gallery/art/panda.png output/gallery --plan assets/gallery/art/plan.json
+```
+
+The README compares a 150 × 75 source region expanded with nearest neighbors to the corresponding 512 × 256 crop from the Lanczos-3 result. To reproduce the crops, use
+
+```sh
+python3 scripts/art.py assets/gallery/art/panda.png output/before.png --crop 150,100,150,75 --nearest 512x256
+python3 scripts/art.py output/gallery/panda-2k.png output/after.png --crop 512,341,512,256
+```
 
 ## Continuous integration
 

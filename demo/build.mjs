@@ -6,6 +6,7 @@ const files = ['index.html','style.css','../assets/gallery','../assets/logo.svg'
                '../assets/demo.mp4','../benchmarks/results.json','../docs'];
 for (const f of files) cpSync(f,'dist/'+f.split('/').pop(),{recursive:true});
 writeFileSync('dist/data.js',Object.entries({
+  artPlan:read('dist/gallery/art/plan.json'),
   recipes:read('dist/gallery/batch/recipes.json'),
   plates:read('dist/gallery/index.json'),timings:read('dist/results.json'),repo
 }).map(([k,v])=>'const '+k+' = '+JSON.stringify(v)+';').join('\n'));
@@ -20,6 +21,7 @@ for (const part of ['src','checks','codecs/src','cli/src','examples/src','kernel
   cpSync('../'+part,'dist/'+part,{recursive:true,filter:f=>!f.includes('__pycache__')});
 }
 const references = {
+  SKILLS: ['Install the Rattle Image Codex skills', 'Set up Rattle Image for Codex and use rattle-upscale and rattle-art-cuts to resize art, apply transparent masks and split image grids.'],
   API: ['Image processing API in Rattle', 'Learn the Rattle API for pixel buffers, sampling, color formulas and transforms.'],
   BUILD: ['Build Rattle Image on Linux', 'Build the Rattle compiler and rimg CLI, run pixel tests and reproduce the AnTT checks.'],
   CLI: ['rimg CLI commands and filters', 'Use the image processing CLI written in Rattle for resizing, filtering and comparing PNG or QOI files.'],

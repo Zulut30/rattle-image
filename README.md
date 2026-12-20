@@ -4,6 +4,7 @@
 <p align="center">
   <a href="https://zulut30.github.io/rattle-image/"><b>Try the interactive gallery</b></a> ·
   <a href="https://github.com/Zulut30/rattle-image/releases/tag/v0.1.0">v0.1.0 source</a> ·
+  <a href="docs/SKILLS.md">Install Codex skills</a> ·
   <a href="docs/CLI.md">CLI reference</a> ·
   <a href="docs/VERIFICATION.md">AnTT proofs</a> ·
   <a href="docs/BUILD.md">Build from source</a>
@@ -36,17 +37,55 @@ The [pixel operations](src), [PNG and QOI codecs](codecs/src) and [command-line 
 
 The development version is **0.2.0-dev**. The [native Bazel build](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) passed Rattle’s executable safety check for **v0.1.0**. The quick development build skips proofs. Use trusted files.
 
-## Resize artwork and cut transparent PNGs
+## Upscaling before and after
 
-Use Lanczos-3 for a specific long edge or fill a frame around a subject. In these examples, the subject is at 50% across and 35% down. Both axes start at the upper left.
+[Drag the comparison slider](https://zulut30.github.io/rattle-image/#upscale) to inspect the eyes, fur and compass. These are matching crops from the same image. The left side shows the original pixels enlarged with nearest neighbors for inspection. The right side shows the 2K output at native pixel size.
+
+| Source pixels · 600 × 400 input | Lanczos-3 · 2048 × 1365 output |
+|---|---|
+| [![Source detail](assets/gallery/art/before.png)](assets/gallery/art/panda.png) | [![Lanczos-3 detail](assets/gallery/art/after.png)](assets/gallery/art/panda-2k.png) |
 
 ```sh
-rimg assets/gallery/summit.png full.png --long-edge 2048
-rimg assets/gallery/summit.png avatar.png --cover 1024x1024@50,35 --shape circle
-rimg assets/gallery/summit.png card.png --cover 1080x1350@50,35 --shape rounded:68
+rimg assets/gallery/art/panda.png panda-2k.png --long-edge 2048
+rimg assets/gallery/art/panda.png panda-detail.png --detail 22 --long-edge 2048
 ```
 
-The [artwork guide](docs/CLI.md#artwork-and-masks) covers custom masks, grid slicing and exporting multiple shapes from one file. The optional Codex skills [rattle-upscale](skills/rattle-upscale/SKILL.md) and [rattle-art-cuts](skills/rattle-art-cuts/SKILL.md) use the same CLI. They require the built program. All image operations run locally in Rattle.
+[Original PNG](assets/gallery/art/panda.png) · [2K PNG](assets/gallery/art/panda-2k.png) · [2K with mild sharpening](assets/gallery/art/panda-detail.png) · [3× PNG](assets/gallery/art/panda-3x.png)
+
+## Transparent art cuts
+
+[Explore six source regions](https://zulut30.github.io/rattle-image/#cuts) and download the shaped PNGs. The demo uses an AI-generated illustration as the source. Rattle performs all resizing, cropping and masking.
+
+| Circle | Rounded card | Hexagon |
+|---|---|---|
+| ![Avatar](assets/gallery/art/avatar.png) | ![Portrait](assets/gallery/art/card.png) | ![Hexagon](assets/gallery/art/hexagon.png) |
+| **Oval** | **Diamond** | **Banner** |
+| ![Oval](assets/gallery/art/oval.png) | ![Compass](assets/gallery/art/compass.png) | ![Mountains](assets/gallery/art/banner.png) |
+
+```sh
+rimg assets/gallery/art/panda.png avatar.png --crop 4,0,400,400 --long-edge 640 --shape circle
+python3 scripts/art.py assets/gallery/art/panda.png output/gallery --plan assets/gallery/art/plan.json
+```
+
+The [reusable plan](assets/gallery/art/plan.json) renders all nine outputs. The [artwork guide](docs/CLI.md#artwork-and-masks) also covers custom masks and grid slicing.
+
+## Install and use the Codex skills
+
+Use the main branch and [build the 0.2.0-dev CLI](docs/BUILD.md) on Linux x86-64-v3. The v0.1.0 archive predates these tools. From the repository root with Python 3.12+ and a working `dist/rimg`, run
+
+```sh
+python3 scripts/install-skills.py
+python3 scripts/art.py assets/gallery/art/panda.png
+```
+
+Expect `600x400 channels=3 bytes=720000`. The installer links both skills under `~/.agents/skills`. Keep the checkout available and try these prompts in Codex.
+
+```text
+$rattle-upscale Enlarge assets/gallery/art/panda.png to a 2048 px long edge and keep the whole frame.
+$rattle-art-cuts Cut a 640 px circle and a rounded 4:5 card from assets/gallery/art/panda.png. Keep both ears visible.
+```
+
+[Setup, more prompts and removal](docs/SKILLS.md) · [Upscale skill](skills/rattle-upscale/SKILL.md) · [Art cuts skill](skills/rattle-art-cuts/SKILL.md)
 
 ## Process a folder with Rattle
 
