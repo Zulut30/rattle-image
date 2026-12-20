@@ -81,3 +81,21 @@ Added a before/after slider with three output choices and linked detail views. S
 
 ## Public art gallery · checks
 Reproduced the gallery plan and both README detail views with Rattle and compared every decoded pixel. Verified all six alpha ranges and the 3× round trip. Tested the documented install and removal in an isolated home, including the real CLI info command. The Pages build checked seven HTML pages. Browser checks covered three scales, three viewpoints, six shapes, the original filters, prompt copying and PNG downloads. Viewport widths ranged from 320 to 1260 px. The 0.1.0 tag and archives are unchanged.
+
+## Local clarity experiment
+Compared multiscale sharpening, a smoothed guide and directional sharpening on the same enlarged patches. The directional variant estimates contrast across an edge while suppressing variation along it. Added an optional --clarity stage after resizing. Lanczos-3 and the older --detail operation keep their existing behavior.
+
+## Local clarity checks
+All 458 direct CLI calls passed on the development build under QEMU. The 48 artwork checks include 14 new calls. On the synthetic grayscale ramp, the 10–90% transition measured 4.71 pixels before filtering, 4.11 at strength 40 and 3.78 at 75. These numbers describe one test edge. The gallery outputs still match. The library and CLI source checks passed against dependency contracts. A full executable verdict for this revision is pending. The local viewer compares matched Lanczos-3 outputs at the same scale. No private artwork is in the tracked files.
+
+## Local neural super-resolution
+Implemented 4× SRVGGNetCompact inference in Rattle for RGB images. The optional helper checks pinned upstream files and extracts weight tensors without running pickle. Weights and personal images are excluded from the repository. Compared the general, weak-denoising and animation checkpoints on matched patches. The skill keeps conventional resizing as the faithful option.
+
+## Super-resolution validation
+The development CLI passed 463 direct calls under QEMU including a synthetic convolution and shuffle test. The nine gallery exports and two README crops still match. Three optional model checks on a seeded 9 × 7 RGB array matched the float64 reference in all 3,024 output channel samples per model. The two Bazel source-check targets passed against dependency contracts. No linked safety verdict or image quality theorem is claimed. Verified 48 combinations in the offline comparison viewer and matched the helper's 2048-pixel export byte for byte to the two-step CLI result.
+
+## Neural comparison gallery
+Rendered the gallery's 600 × 400 RGB source through the general and weak Real-ESRGAN checkpoints and reduced the 4× results to 2048 × 1365. Added matching eye and compass crops, full PNG downloads, a side-by-side view and a slider. The skill guide covers installation, named models, offline setup and comparison prompts. Re-ran tests/gallery.py --neural on the prepared Linux VM and matched both full renders and all six crops.
+
+## Neural gallery validation
+Checked 84 layout, output, region and viewport combinations at widths of 320, 390, 820 and 1250 pixels. Inspected both slider endpoints. Verified the four copy actions, the guide anchor, skill links in a temporary home, clean model preparation, cached hashes and a byte-identical general model export. The published files exclude private inputs, checkpoints and executables.

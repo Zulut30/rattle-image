@@ -2,6 +2,9 @@
 
 ## 0.2.0-dev · Unreleased
 
+- Added side-by-side 2K comparisons of Lanczos-3 and two neural models, full PNG downloads and a Codex walkthrough.
+- Added optional local RGB super-resolution with `--sr4x`, three separately prepared Real-ESRGAN v3 checkpoints and a Rattle implementation of SRVGGNetCompact.
+- Added optional `--clarity 0..100` and `Image::clarity` for edge enhancement after enlargement.
 - Added a public red panda comparison, six transparent crops and a downloadable nine-output recipe. The skills guide and installer cover both Codex workflows.
 - Added Lanczos-3 for exact and long-edge resizing, focal cover crops, five geometric shapes and custom alpha or luminance masks.
 - Added optional Codex skills for artwork resizing and shaped cuts. The local helper can also split grids or run several recipes on the same input.

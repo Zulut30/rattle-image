@@ -23,10 +23,14 @@ class Site(HTMLParser):
         info = dict(attrs)
         for key in ('href', 'src'):
             url = info.get(key)
-            if not url or url.startswith('#') or urlparse(url).scheme:
+            if not url or urlparse(url).scheme:
                 continue
-            target = (self.path.parent / urlparse(url).path).resolve()
+            parts = urlparse(url)
+            target = (self.path.parent / parts.path).resolve() if parts.path else self.path
             assert target.is_relative_to(root) and target.is_file(), (self.path, url)
+            if parts.fragment and target.suffix == '.html':
+                assert f'id="{parts.fragment}"' in target.read_text(), (self.path, url)
+            assert target.suffix != '.md', (self.path, url)
         if tag == 'meta':
             self.meta[info.get('property', info.get('name'))] = info.get('content')
         if tag == 'link' and info.get('rel') == 'canonical':
@@ -58,4 +62,5 @@ for page in root.rglob('*.html'):
         assert site.schema['programmingLanguage'] == 'Rattle'
 assert seen == urls and base in seen
 assert (root / 'social-preview.png').is_file()
+assert not any(f.suffix in {'.pth','.bin'} for f in root.rglob('*'))
 print(f'{len(seen)} HTML pages, local links, sitemap and social metadata checked.')

@@ -54,7 +54,7 @@ RIMG=bazel-bin/cli/rimg python tests/gallery.py
 
 The development host used a separate Colima profile with Ubuntu 24.04, six virtual CPUs, 8 GiB of RAM, a 16 GiB disk setting, and QEMU user mode 10.0.13 for the x86-64 executables. The Bazel launcher itself ran on arm64. Rosetta faulted on compiler startup. The profile does not change the default Docker context. Emulation is outside the upstream verification assumptions. Prefer native Linux for a release.
 
-On the prepared machine, start the existing profile if stopped with `colima start rimg --activate=false`. From this checkout use `scripts/colima-run.sh info assets/gallery/summit.png`. The bridge runs the local ELF in dist via the VM's QEMU. All paths are relative to the project. Set RIMG_VM_DIR to the VM's checkout parent when the mount differs. The profile, compiler, host environment and ELF are local build products outside the source distribution. To reproduce elsewhere use the native build or mount a prepared native Linux build into a dedicated Colima profile with qemu-x86_64-static installed. The [research log](RESEARCH.md) records how the local compiler was compared.
+On the prepared machine, start the existing profile if stopped with `colima start rimg --activate=false`. From this checkout use `scripts/colima-run.sh info assets/gallery/summit.png`. The bridge uses the VM's Rosetta for `--sr4x` when available and QEMU otherwise. All paths are relative to the project. Set RIMG_VM_DIR to the VM's checkout parent when the mount differs. The profile, compiler, host environment and ELF are local build products outside the source distribution. To reproduce elsewhere use the native build or mount a prepared native Linux build into a dedicated Colima profile with qemu-x86_64-static installed. The [research log](RESEARCH.md) records how the local compiler was compared.
 
 ## Optional Codex skills
 
@@ -97,6 +97,18 @@ python3 scripts/art.py assets/gallery/art/panda.png output/before.png --crop 150
 python3 scripts/art.py output/gallery/panda-2k.png output/after.png --crop 512,341,512,256
 ```
 
+The [neural comparison](https://zulut30.github.io/rattle-image/#upscale) starts from that same image. Both models run at 4× before the 2K resize. From the root on native Linux, run
+
+```sh
+python3 scripts/prepare-sr.py --model general
+python3 scripts/prepare-sr.py --model weak
+python3 scripts/art.py assets/gallery/art/panda.png output/panda-general.png --sr4x .cache/sr-general.bin --long-edge 2048
+python3 scripts/art.py assets/gallery/art/panda.png output/panda-weak.png --sr4x .cache/sr-weak.bin --long-edge 2048
+RIMG=dist/rimg python3 tests/gallery.py --neural
+```
+
+The check regenerates both neural images and verifies the two 512 × 448 regions from all three 2K PNGs. The eye crop starts at (512, 310) and the compass at (400, 752). Without `--neural`, it verifies the crops from the checked-in full images without fetching weights.
+
 ## Continuous integration
 
 The hosted checks workflow validates documentation and builds a static review artifact with locked npm dependencies. Only the npm download cache is reused. The native workflow is a separate manual main-branch gate on a disposable self-hosted runner labelled rattle. See the [launch checklist](../marketing/launch-checklist.md) for provisioning. It rebuilds from source and checks the compiler digest before project compilation. The release job uses no prechecked proof caches or downloaded Rattle binaries. It requires the complete Bazel gate.
@@ -105,7 +117,7 @@ The separate [Linux experiment](https://github.com/Zulut30/rattle-image/actions/
 
 ## Local evidence
 
-The 0.2.0-dev development CLI was tested with Ubuntu Python 3.12.3, Pillow 10.2.0 and QEMU 10.0.13. The main harness ran 283 CLI calls. An additional 49 calls covered fixed color, effect, geometry and alpha vectors, all five PNG predictors, one-byte IDAT fragments and independent coordinate enumeration including the permutation's exact order. An additional 78 calls covered batch filesystems, cleanup and integer scaling against an independent reference. The artwork suite added 34 direct calls and launcher integration for grid slicing, masks and plans. The preview build used Apple Silicon Node 24.16.0 with the npm lockfile. The exact benchmark binary digest is in benchmarks/results.json. The script scripts/package.py dist/rimg bundles a local development archive and checksum. Review the notices before redistribution.
+The 0.2.0-dev development CLI was tested with Ubuntu Python 3.12.3, Pillow 10.2.0 and QEMU 10.0.13. The main harness ran 283 CLI calls. An additional 49 calls covered fixed color, effect, geometry and alpha vectors, all five PNG predictors, one-byte IDAT fragments and independent coordinate enumeration including the permutation's exact order. An additional 78 calls covered batch filesystems, cleanup and integer scaling against an independent reference. The artwork suite added 53 direct calls, including a synthetic neural network, plus launcher integration for grid slicing, masks and plans. The preview build used Apple Silicon Node 24.16.0 with the npm lockfile. The exact benchmark binary digest is in benchmarks/results.json. The script scripts/package.py dist/rimg bundles a local development archive and checksum. Review the notices before redistribution.
 
 For v0.1.0, a clean unpack of the source ZIP rebuilt the identical development ELF with the same compiler, sources and Linux environment. The [hosted native experiment](https://github.com/Zulut30/rattle-image/actions/runs/50530592454) completed the full Bazel dependency and executable checks and passed all 332 calls again on the checked build. Its pinned compiler is separate from the pending source bootstrap. The local 8 GiB VM ran short of memory during a cold upstream core theorem check and that run was stopped. The native source bootstrap has not been run here.
 

@@ -30,6 +30,8 @@ rimg --help
 | `--shave N`, `--shave L,T,R,B` | Remove equal or individual margins in pixels. At least one pixel must remain. |
 | `--trim T` | Remove solid or transparent margins. Tolerance 0…255. A blank image keeps its original size. |
 | `--cutout T` | Clear the border-connected background to transparency in RGBA. Tolerance 0…255. Save as PNG or QOI to retain alpha. |
+| `--sr4x FILE` | Predict a 4× RGB image using [prepared Real-ESRGAN weights](#optional-neural-upscaling). |
+| `--clarity P` | Enhance edge contrast at the current resolution. Accepts 0…100. Zero is an exact no-op. |
 | `--detail P` | Radius-one unsharp mask at 0…200 percent. Zero preserves every byte. |
 | `--upscale N` | Bicubic zoom by 2, 3 or 4, also written 2x, 3x or 4x. Handles alpha. |
 | `--upscale-pixel N` | Repeat pixels exactly by the same factors for sprites and pixel art. |
@@ -51,8 +53,11 @@ Exit 0 means success. Exit 1 means unequal pixels of matching layout. Exit 2 cov
 
 Use `--long-edge 2048` for a whole image, including a portrait. Lanczos-3 estimates samples from the input. It preserves the framing and cannot recover lost details. For an RGB image at exactly 3×, pixel centers align with the original every third sample. A fractional ratio will generally change some values if scaled back.
 
+Apply `--clarity` after enlargement to emphasize existing contours. Start at 40 for grainy sources or try 75 for a crisper illustration. Inspect small highlights and textures at actual size. Higher settings can emphasize compression artifacts. Omit the filter when you need exact sample retention at 3×.
+
 ```sh
 rimg art.png large.png --long-edge 2048
+rimg art.png sharp.png --long-edge 2048 --clarity 75
 rimg art.png round.png --cover 1024x1024@50,35 --shape circle
 rimg art.png oval.png --cover 820x1024 --shape ellipse
 rimg art.png card.png --cover 1080x1350 --shape rounded:68
@@ -62,6 +67,29 @@ rimg art.png custom.png --cover 1024x1024 --mask silhouette.png
 ```
 
 Focus is measured on the current image from the top left. The crop slides inside the source near its edges. Apply `--crop X,Y,W,H` first to isolate a smaller detail. Circle uses the short diameter, ellipse fills the frame and a rounded rectangle takes a pixel radius at most half the short side. Geometric masks use 8 × 8 subpixel coverage along boundaries. A custom mask must match the current dimensions. White or opaque keeps the source and black or transparent clears it. RGBA masks always use alpha, even if the alpha is entirely opaque. Use `--channels 1` on a separate template copy for luminance. Masks multiply existing opacity. Choose PNG or QOI for transparency.
+
+### Optional neural upscaling
+
+Use this experimental mode for artwork where you accept predicted detail. It can change lettering, teeth, faces, brushwork and grain. Keep a separate Lanczos-3 version for comparison. For pixel art, exact sampling or transparency, use the existing resize modes.
+
+1. Prepare one of the [Real-ESRGAN v3 checkpoints](https://github.com/xinntao/Real-ESRGAN/blob/master/inference_realesrgan.py) with Python 3.10 or later. This downloads model data only. The helper checks a pinned SHA-256, reads string tokens and copies the tensor bytes into a local file. It never executes the archive's pickle. To work offline, append the path to the matching upstream `.pth` file.
+2. Run `--sr4x` before the final resize or cut. The CLI works offline. All convolution, activation, pixel shuffle and resizing code runs in Rattle. No GPU or PyTorch installation is required.
+
+```sh
+python3 scripts/prepare-sr.py --model general
+rimg art.png enhanced.png --sr4x .cache/sr-general.bin --long-edge 2048
+rimg batch input exports --format png --sr4x .cache/sr-general.bin --long-edge 2048
+```
+
+| Model | Prepared file | Suggested use |
+|---|---|---|
+| `general` | `.cache/sr-general.bin` | Strong noise removal and distinct contours |
+| `weak` | `.cache/sr-weak.bin` | Weaker noise removal for grain and brushwork |
+| `anime` | `.cache/sr-anime.bin` | Smaller network for animation and flat colors |
+
+Use trusted weights prepared by the script. The CLI checks the file layout and parameter range. The preparation step checks provenance against pinned file hashes. No checkpoints are bundled. The script accepts a single model per invocation.
+
+The input must be RGB with at most 1,048,576 pixels and 4096 pixels per side. The 4× intermediate must fit the normal image limits even when you request a smaller final size. A 720 × 558 source becomes 2880 × 2232, then 2048 × 1587 with the command above. Allow several hundred MiB of memory and additional CPU time, especially under emulation.
 
 ### Multiple crops from a single file
 

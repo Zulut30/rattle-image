@@ -111,3 +111,5 @@ mod upscale;
 mod lanczos;
 mod shapes;
 pub use shapes::Shape;
+mod clarity;
+mod super_resolution;

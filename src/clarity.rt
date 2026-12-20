@@ -1,0 +1,111 @@
+//! Edge-directed local contrast for enlarged images. Work in luminance and
+//! keep the alpha and all pairwise RGB differences of each pixel intact.
+use crate::{Color, Error, Image, luma};
+
+// Order: N, S, W, E, NW, NE, SW, SE. Replicate the boundary.
+fn neighbors(x: usize, y: usize, w: usize, h: usize, step: usize) -> [usize;8] {
+    let left = x.saturating_sub(step);
+    let right = (x+step).min(w-1);
+    let top = y.saturating_sub(step)*w;
+    let bottom = (y+step).min(h-1)*w;
+    [top+x,bottom+x,y*w+left,y*w+right,top+left,top+right,bottom+left,bottom+right]
+}
+
+// Project the negative Hessian on the gradient normal. Boost curvature across
+// an edge and damp variation along it. Fade toward a mild isotropic response
+// when the gradient is weaker than six luminance levels per pixel.
+// Guide samples have four fractional bits. Use i64 for the quadratic terms.
+fn directional(center: i32, n: [i32;8]) -> i32 {
+    let dx = ((n[3]-n[2])/2) as i64;
+    let dy = ((n[1]-n[0])/2) as i64;
+    let xx = (2*center-n[2]-n[3]) as i64;
+    let yy = (2*center-n[0]-n[1]) as i64;
+    let cross = ((n[5]+n[6]-n[4]-n[7])/2) as i64;
+    let power = dx*dx+dy*dy;
+    let regularizer = (6*16)*(6*16);
+    let normal = dx*dx*xx+dy*dy*yy+dx*dy*cross;
+    let trace = xx+yy;
+    ((36*normal-10*power*trace+6*regularizer*trace)/(power+regularizer)) as i32
+}
+
+fn adjust(mut p: Color, low: i32, high: i32, response: i32, strength: i32) -> Color {
+    // Ignore near-flat regions and gradually enable sharpening over 24 levels.
+    let gate = (high-low-6).max(0).min(24);
+    if gate == 0 || response == 0 { return p; }
+    let center = luma(p) as i32;
+    let room = if response > 0 { high-center } else { center-low };
+    if room <= 0 { return p; }
+    // Soft knee: amount = limit * request / (limit + request). The two
+    // factors of 16 come from guide precision and the residual kernel.
+    let limit = room.min(48) as i64;
+    let request = response.abs() as i64*gate as i64*strength as i64;
+    let divisor = request+16*16*24*100*limit;
+    let amount = ((request*limit+divisor/2)/divisor) as i32;
+    let lo = p[0].min(p[1]).min(p[2]) as i32;
+    let hi = p[0].max(p[1]).max(p[2]) as i32;
+    let delta = if response > 0 { amount.min(255-hi) } else { -amount.min(lo) };
+    for c in 0..3 { p[c] = (p[c] as i32+delta) as u8; }
+    p
+}
+
+impl Image {
+    // Alpha-weighted 1-2-1 binomial smoothing reduces noise in the derivative
+    // estimates. The original, unsmoothed colors receive the final correction.
+    fn clarity_guide(&self) -> Vec<i16> {
+        let mut guide = Vec::with_capacity(self.w*self.h);
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let p = self.at(y*self.w+x);
+                let mut weight = 4*p[3] as usize;
+                let mut sum = weight*luma(p) as usize;
+                let at = neighbors(x,y,self.w,self.h,1);
+                for k in 0..8 {
+                    let q = self.at(at[k]);
+                    let a = q[3] as usize*if k < 4 { 2 } else { 1 };
+                    weight += a;
+                    sum += a*luma(q) as usize;
+                }
+                guide.push(((16*sum+weight/2)/weight.max(1)) as i16);
+            }
+        }
+        guide
+    }
+
+    fn samples(&self, guide: &[i16], center: i32, indices: [usize;8]) -> [i32;8] {
+        let mut out = [0i32;8];
+        for k in 0..8 {
+            let j = indices[k];
+            let sample = guide[j] as i32;
+            out[k] = if self.c == 4 {
+                center+(sample-center)*self.data[4*j+3] as i32/255
+            } else { sample };
+        }
+        out
+    }
+
+    /// Enhance visible edges after upscaling. Scratch space is two bytes per pixel.
+    pub fn clarity(&mut self, strength: usize) -> Result<(), Error> {
+        if strength > 100 { return Err("clarity strength: 0..100"); }
+        if strength == 0 { return Ok(()); }
+        let guide = self.clarity_guide();
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let i = y*self.w+x;
+                let p = self.at(i);
+                if p[3] == 0 { continue; }
+                let c = guide[i] as i32;
+                let fine = self.samples(&guide,c,neighbors(x,y,self.w,self.h,1));
+                let wide = self.samples(&guide,c,neighbors(x,y,self.w,self.h,3));
+                let mut response = directional(c,fine);
+                let (mut low,mut high) = (c,c);
+                for k in 0..8 {
+                    low = low.min(wide[k]);
+                    high = high.max(wide[k]);
+                    response += (c-wide[k])*if k < 4 { 2 } else { 1 };
+                }
+                self.put(i,adjust(p,low/16,(high+15)/16,response,strength as i32));
+            }
+        }
+        Ok(())
+    }
+}

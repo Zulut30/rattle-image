@@ -150,29 +150,63 @@ const artCompare = el('art-compare');
 const artSplit = el<HTMLInputElement>('art-split');
 artSplit.oninput = () => artCompare.style.setProperty('--x',artSplit.value + '%');
 const notes: Record<string,string> = {
+    general:'Stronger noise removal. Compare the whiskers and eye reflections. Neural models can change fine details.',
+    weak:'Gentler noise removal keeps more fur texture and grain. The model still predicts details, including the compass markings.',
     'panda-2k':'Keep the full frame. Lanczos-3 interpolates between existing pixels without inventing new objects.',
     'panda-detail':'Apply a 22% unsharp mask before resizing. Compare the whiskers and the edges of the compass.',
     'panda-3x':'Every third pixel center lines up with the source. Sampling back at those centers gave zero differing RGB pixels on this image.',
 };
 const outputs = document.querySelectorAll<HTMLButtonElement>('[data-output]');
-function showOutput(key: string) {
-    const file = key + '.png';
-    const triple = key === 'panda-3x';
-    const link = el<HTMLAnchorElement>('art-save');
-    link.href = image('art-after').src = artBase + file;
-    link.textContent = triple ? 'Save 3× PNG ↓' : key === 'panda-detail' ? 'Save 2K + detail PNG ↓' : 'Save 2K PNG ↓';
-    el('art-label').textContent = triple ? 'After · 1800 × 1200' : 'After · 2048 × 1365';
-    el('art-note').textContent = notes[key];
-    el('art-command').textContent = ['rimg',source,file,...artPlan[file]].join(' ');
-    for (const b of outputs) b.setAttribute('aria-pressed',String(b.dataset.output === key));
-}
-for (const b of outputs) b.onclick = () => showOutput(b.dataset.output!);
-showOutput('panda-2k');
 const zooms = document.querySelectorAll<HTMLButtonElement>('[data-zoom-to]');
-for (const button of zooms) button.onclick = () => {
-    artCompare.dataset.zoom = button.dataset.zoomTo;
-    for (const b of zooms) b.setAttribute('aria-pressed',String(b === button));
-};
+const layouts = document.querySelectorAll<HTMLButtonElement>('[data-layout]');
+let output = 'general';
+let zoom = 'eyes';
+let layout = 'pair';
+function showOutput() {
+    const neural = output === 'general' || output === 'weak';
+    const paired = neural && layout === 'pair';
+    const detail = zoom !== 'full';
+    const file = (neural ? 'panda-' : '') + output + '.png';
+    const full = artBase + (neural ? 'sr/' : '') + file;
+    const before = neural ? 'Lanczos-3' : 'Original';
+    const after = neural ? (output === 'general' ? 'Real-ESRGAN' : 'Real-ESRGAN · WDN') :
+        output === 'panda-detail' ? '2K + detail' : output === 'panda-3x' ? 'Exact 3×' : 'Lanczos-3';
+    const size = output === 'panda-3x' ? '1800 × 1200' : '2048 × 1365';
+    const link = el<HTMLAnchorElement>('art-save');
+    link.href = full;
+    link.textContent = 'Save PNG · ' + size + ' ↓';
+    image('art-after').src = neural && detail ? artBase + 'sr/' + output + '-' + zoom + '.png' : full;
+    image('art-before').src = neural
+        ? artBase + (detail ? 'sr/2k-' + zoom + '.png' : 'panda-2k.png')
+        : artBase + 'panda.png';
+    const region = detail ? 'Red panda’s ' + zoom : 'Red panda on a mountain pass';
+    image('art-before').alt = region + ' · ' + before;
+    image('art-after').alt = region + ' · ' + after;
+    artCompare.dataset.zoom = zoom;
+    artCompare.dataset.neural = String(neural);
+    artCompare.dataset.view = paired ? 'pair' : 'slider';
+    el('layouts').hidden = !neural;
+    artSplit.hidden = paired;
+    el('art-base-save').hidden = !neural;
+    el('art-baseline').textContent = before;
+    el('art-label').textContent = after;
+    el('art-caption').textContent = neural
+        ? (detail ? 'Same 512 × 448 crop from two 2K images' : 'Both images are 2048 × 1365')
+        : '600 × 400 source and ' + size + ' output';
+    el('art-note').textContent = notes[output];
+    el('sr-setup').hidden = !neural;
+    el('art-command').textContent = neural
+        ? 'python3 scripts/prepare-sr.py --model ' + output + '\n' +
+          'python3 scripts/art.py ' + source + ' output/' + file + ' --sr4x .cache/sr-' + output + '.bin --long-edge 2048'
+        : ['rimg',source,file,...artPlan[file]].join(' ');
+    for (const b of outputs) b.setAttribute('aria-pressed',String(b.dataset.output === output));
+    for (const b of zooms) b.setAttribute('aria-pressed',String(b.dataset.zoomTo === zoom));
+    for (const b of layouts) b.setAttribute('aria-pressed',String(b.dataset.layout === layout));
+}
+for (const b of outputs) b.onclick = () => { output = b.dataset.output!; showOutput(); };
+for (const b of zooms) b.onclick = () => { zoom = b.dataset.zoomTo!; showOutput(); };
+for (const b of layouts) b.onclick = () => { layout = b.dataset.layout!; showOutput(); };
+showOutput();
 
 const cuts: Record<string,string> = {
     avatar:'Circle', card:'Card', hexagon:'Hexagon', oval:'Oval', compass:'Diamond', banner:'Banner',

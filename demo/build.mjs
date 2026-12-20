@@ -21,7 +21,7 @@ for (const part of ['src','checks','codecs/src','cli/src','examples/src','kernel
   cpSync('../'+part,'dist/'+part,{recursive:true,filter:f=>!f.includes('__pycache__')});
 }
 const references = {
-  SKILLS: ['Install the Rattle Image Codex skills', 'Set up Rattle Image for Codex and use rattle-upscale and rattle-art-cuts to resize art, apply transparent masks and split image grids.'],
+  SKILLS: ['Install the Rattle Image Codex skills', 'Set up Rattle Image in Codex for local Real-ESRGAN neural upscaling, Lanczos-3 comparisons and transparent art cuts.'],
   API: ['Image processing API in Rattle', 'Learn the Rattle API for pixel buffers, sampling, color formulas and transforms.'],
   BUILD: ['Build Rattle Image on Linux', 'Build the Rattle compiler and rimg CLI, run pixel tests and reproduce the AnTT checks.'],
   CLI: ['rimg CLI commands and filters', 'Use the image processing CLI written in Rattle for resizing, filtering and comparing PNG or QOI files.'],
@@ -33,7 +33,12 @@ for (const f of readdirSync('../docs').filter(f=>f.endsWith('.md'))) {
   const title = label + ' · Rattle Image';
   const link = 'https://zulut30.github.io/rattle-image/docs/' + f.slice(0,-3) + '.html';
   const md = readFileSync('../docs/'+f,'utf8').replace('[launch checklist](../marketing/launch-checklist.md)','launch checklist in the source distribution');
-  const html = marked.parse(md).replace(/href="([A-Z]+)\.md"/g,'href="$1.html"');
+  const html = marked.parse(md)
+    .replace(/href="([A-Z]+)\.md(?=["#])/g,'href="$1.html')
+    .replace(/<h([1-6])>(.*?)<\/h\1>/g, (_,level,text) => {
+      const id = text.replace(/<[^>]+>/g,'').toLowerCase().replace(/[^a-z0-9 -]/g,'').trim().replace(/ +/g,'-');
+      return '<h'+level+' id="'+id+'">'+text+'</h'+level+'>';
+    });
   writeFileSync('dist/docs/'+f.replace('.md','.html'),`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>

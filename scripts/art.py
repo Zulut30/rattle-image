@@ -38,9 +38,12 @@ def runtime():
             subprocess.run(["colima","stop",profile], cwd="/", check=True)
 
 
-def stage(path, temp, name):
+def stage(path, temp, name, weights=False):
     suffix = path.suffix.lower()
-    if suffix not in {".png",".pgm",".ppm",".qoi"}:
+    if weights:
+        if suffix != ".bin" or path.stat().st_size not in (2485704,4853192):
+            raise ValueError("Expected a .bin from scripts/prepare-sr.py")
+    elif suffix not in {".png",".pgm",".ppm",".qoi"}:
         raise ValueError(f"Expected PNG, PGM, PPM or QOI: {path}")
     if not path.is_file() or path.stat().st_size > 80*1024*1024:
         raise ValueError(f"Expected a regular file up to 80 MiB: {path}")
@@ -110,10 +113,10 @@ def export(args, command, temp):
             raise FileExistsError(f"Output already exists: {target}")
         flags = list(flags)
         for i,op in enumerate(flags):
-            if op == "--mask":
+            if op in ("--mask","--sr4x"):
                 if i+1 == len(flags):
-                    raise ValueError("Missing mask path")
-                flags[i+1] = stage(base/flags[i+1],temp,f"mask-{index}-{i}")
+                    raise ValueError(f"Missing path for {op}")
+                flags[i+1] = stage(base/flags[i+1],temp,f"arg-{index}-{i}",weights=op=="--sr4x")
         # A shared VM mount may retain a stale directory entry after host unlink.
         rendered = temp/f"result-{index}.png"
         run(source,str(rendered.relative_to(ROOT)),*flags)

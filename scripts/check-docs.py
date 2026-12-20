@@ -35,6 +35,14 @@ for name,args in plan.items():
     sizes[name] = (round(w*scale),round(h*scale))
 assert set(plan) == {name+'.png' for name in (
     'panda-2k','panda-detail','panda-3x','avatar','hexagon','oval','banner','card','compass')}
+regions = json.loads((art/'sr/regions.json').read_text())
+assert set(regions) == {'eyes','compass'}
+for model in ('2k','general','weak'):
+    if model != '2k':
+        sizes[f'sr/panda-{model}.png'] = (2048,1365)
+    for region,(x,y,w,h) in regions.items():
+        assert 0 <= x < x+w <= 2048 and 0 <= y < y+h <= 1365 and (w,h) == (512,448)
+        sizes[f'sr/{model}-{region}.png'] = (w,h)
 for name,shape in sizes.items():
     with (art/name).open('rb') as f:
         header = f.read(26)

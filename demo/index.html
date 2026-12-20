@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rattle Image · Upscale artwork, crop PNGs and explore Rattle filters</title>
-  <meta name="description" content="Compare 2K upscaling before and after, download transparent art cuts and install two Codex skills for Rattle Image, an open source Rattle CLI.">
+  <title>Rattle Image · Real-ESRGAN neural upscaling and Codex skills</title>
+  <meta name="description" content="Compare Real-ESRGAN and Lanczos-3 on matching 2K crops. Install the Rattle Image Codex skills to upscale artwork locally and export transparent PNGs.">
   <link rel="canonical" href="https://zulut30.github.io/rattle-image/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Rattle Image · 2K upscaling, art cuts and Codex skills">
-  <meta property="og:description" content="Explore Lanczos upscaling, transparent PNG crops and before-and-after comparisons with a CLI written in Rattle.">
+  <meta property="og:title" content="Rattle Image · Real-ESRGAN vs Lanczos-3 at 2K">
+  <meta property="og:description" content="Compare two Real-ESRGAN models with Lanczos-3 and try the Rattle Image Codex skills.">
   <meta property="og:url" content="https://zulut30.github.io/rattle-image/">
   <meta property="og:image" content="https://zulut30.github.io/rattle-image/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -16,10 +16,10 @@
   <meta property="og:image:alt" content="Rattle Image and three versions of a pixel art sunset">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Rattle Image · An image processing CLI written in Rattle">
-  <meta name="twitter:description" content="Upscale illustrations, cut transparent avatars and try two Codex skills with Rattle Image.">
+  <meta name="twitter:description" content="Compare neural upscaling and Lanczos-3 with Rattle Image, then try the local Codex skills.">
   <meta name="twitter:image" content="https://zulut30.github.io/rattle-image/social-preview.png">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Rattle Image","codeRepository":"https://github.com/Zulut30/rattle-image","url":"https://zulut30.github.io/rattle-image/","programmingLanguage":"Rattle","description":"An independent image processing library and CLI in Rattle with PNG and QOI codecs, reversible pixel transforms and AnTT proofs.","license":"https://github.com/Zulut30/rattle-image/blob/main/LICENSE","image":"https://zulut30.github.io/rattle-image/social-preview.png"}
+  {"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Rattle Image","codeRepository":"https://github.com/Zulut30/rattle-image","url":"https://zulut30.github.io/rattle-image/","programmingLanguage":"Rattle","description":"An independent image processing library and CLI in Rattle with Real-ESRGAN neural upscaling, Lanczos-3, PNG and QOI codecs, Codex skills and AnTT proofs for selected kernels.","license":"https://github.com/Zulut30/rattle-image/blob/main/LICENSE","image":"https://zulut30.github.io/rattle-image/social-preview.png"}
   </script>
   <link rel="icon" href="logo.svg">
   <link rel="stylesheet" href="style.css">
@@ -35,47 +35,54 @@
 <main id="top">
   <section id="upscale" aria-labelledby="hero">
     <div class="intro">
-      <div><h1 id="hero">Upscale art in Rattle<span>.</span></h1>
-        <p>Drag the divider to compare a 600 × 400 illustration with the output of <code>rimg</code>.<br>
-        Explore real PNGs rendered by the open source CLI in <a href="https://github.com/anthropics/rattle">Rattle</a>, Anthropic’s research-preview language.</p>
+      <div>
+        <h1 id="hero">Neural upscaling in Rattle<span>.</span></h1>
+        <p>Compare Lanczos-3 with Real-ESRGAN on the same 600 × 400 illustration.<br>
+        The <a href="https://github.com/anthropics/rattle">Rattle</a> CLI rendered each PNG locally. <a href="#skills">Try it in Codex ↘</a></p>
       </div>
     </div>
     <div class="studio">
-      <div>
-        <div class="frame" id="art-compare" data-zoom="full">
-          <img id="art-after" src="gallery/art/panda-2k.png" alt="Red panda and mountains upscaled with Lanczos-3" fetchpriority="high">
-          <div class="reveal"><img src="gallery/art/panda.png" alt="Original red panda illustration on a mountain pass"></div>
-          <span class="tag">Before · 600 × 400</span><span class="tag" id="art-label">After · 2048 × 1365</span>
-          <div class="line"><i>‹ ›</i></div>
-          <input id="art-split" aria-label="Percentage of the original artwork shown" type="range" min="0" max="100" value="42">
+      <div class="art-canvas">
+        <div class="view-bar">
+          <div class="switch" role="group" aria-label="Artwork detail">
+            <button data-zoom-to="eyes" aria-pressed="true">Eyes</button>
+            <button data-zoom-to="compass" aria-pressed="false">Compass</button>
+            <button data-zoom-to="full" aria-pressed="false">Full frame</button>
+          </div>
+          <div class="switch" id="layouts" role="group" aria-label="Comparison layout">
+            <button data-layout="pair" aria-pressed="true">Side by side</button>
+            <button data-layout="slider" aria-pressed="false">Slider</button>
+          </div>
+        </div>
+        <div class="frame" id="art-compare" data-zoom="eyes" data-view="pair" data-neural="true">
+          <img id="art-after" src="gallery/art/sr/general-eyes.png" alt="The same eyes upscaled with Real-ESRGAN" fetchpriority="high">
+          <div class="reveal"><img id="art-before" src="gallery/art/sr/2k-eyes.png" alt="Lanczos-3 detail of the red panda’s eyes" fetchpriority="high"></div>
+          <span class="tag" id="art-baseline">Lanczos-3</span><span class="tag" id="art-label">Real-ESRGAN</span>
+          <div class="line" aria-hidden="true"><i>‹ ›</i></div>
+          <input id="art-split" aria-label="Percentage of the comparison showing the baseline" type="range" min="0" max="100" value="50" hidden>
         </div>
         <div class="art-caption">
-          <span>Source pixels on the left. Lanczos-3 on the right.</span>
-          <a href="gallery/art/panda.png" download>Save original ↓</a>
+          <span id="art-caption">Same 512 × 448 crop from two 2K images</span>
+          <div><a href="gallery/art/panda.png" download>Original ↓</a> <a id="art-base-save" href="gallery/art/panda-2k.png" download>Lanczos ↓</a></div>
         </div>
       </div>
       <div class="inspector">
         <div>
-          <h2>Upscale</h2>
+          <h2>Upscale method</h2>
           <div class="outputs" role="group" aria-label="Upscale output">
-            <button data-output="panda-2k" aria-pressed="true">2K<span>2048 × 1365</span></button>
-            <button data-output="panda-detail" aria-pressed="false">2K + detail<span>2048 × 1365</span></button>
+            <button data-output="general" aria-pressed="true">Real-ESRGAN<span>2K · Clean</span></button>
+            <button data-output="weak" aria-pressed="false">Real-ESRGAN<span>2K · Texture</span></button>
+            <button data-output="panda-2k" aria-pressed="false">Lanczos-3<span>2K</span></button>
+            <button data-output="panda-detail" aria-pressed="false">Lanczos + detail<span>2K</span></button>
             <button data-output="panda-3x" aria-pressed="false">Exact 3×<span>1800 × 1200</span></button>
           </div>
-          <p id="art-note" aria-live="polite">Preserve the full frame. Lanczos-3 interpolates between source pixels without adding new objects.</p>
+          <p id="art-note" aria-live="polite">Stronger noise removal. Compare the whiskers and eye reflections. Neural models can change fine details.</p>
         </div>
-        <div>
-          <h3>Inspect a detail</h3>
-          <div class="switch" role="group" aria-label="Artwork detail">
-            <button data-zoom-to="full" aria-pressed="true">Full frame</button>
-            <button data-zoom-to="eyes" aria-pressed="false">Eyes</button>
-            <button data-zoom-to="compass" aria-pressed="false">Compass</button>
-          </div>
-        </div>
-        <a class="primary" id="art-save" href="gallery/art/panda-2k.png" download>Save 2K PNG ↓</a>
+        <a class="primary" id="art-save" href="gallery/art/sr/panda-general.png" download>Save neural PNG · 2048 × 1365 ↓</a>
       </div>
     </div>
     <div class="command"><code id="art-command"></code><button id="art-copy" aria-live="polite">Copy</button></div>
+    <p class="aside-note" id="sr-setup">Run from the checkout with a built CLI. The first command downloads and verifies model weights. <a href="#skills">Set up the skill ↘</a></p>
   </section>
 
   <section class="block" id="cuts">
@@ -102,16 +109,21 @@
 
   <section class="block" id="skills">
     <small>Codex skills / Local workflows</small>
-    <h2>Use these tools in Codex.</h2>
-    <p>Clone the <a href="https://github.com/Zulut30/rattle-image">repository</a> and <a href="docs/BUILD.html">build the development CLI</a> on Linux x86-64-v3. With Python 3 and a working <code>rimg</code>, run these commands from the repository root. The installer links both skills to this checkout.</p>
+    <h2>Run Real-ESRGAN in Codex.</h2>
+    <p>Use the <a href="https://github.com/Zulut30/rattle-image">main branch</a>, Python 3.12+ and a recent <code>dist/rimg</code> with <code>--sr4x</code>. <a href="docs/BUILD.html">Build the CLI on Linux x86-64-v3 ↗</a></p>
+    <h3>1. Link the skills and prepare a model</h3>
+    <p>Run these commands from the repository root. The installer links both skills. The model download runs once. Images stay on your machine.</p>
     <div class="command"><code id="install-code">python3 scripts/install-skills.py
+python3 scripts/prepare-sr.py --model general
 python3 scripts/art.py assets/gallery/art/panda.png</code><button id="install-copy" aria-live="polite">Copy</button></div>
-    <p>Check for <code>600x400 channels=3</code>, then open this checkout in Codex and try a prompt.</p>
+    <p>Look for <code>600x400 channels=3</code>. Open the checkout in Codex and type <code>$</code> to find the skills. Restart Codex if needed.</p>
+    <h3>2. Copy a prompt into Codex</h3>
     <div class="prompts">
-      <div><code id="prompt-up">$rattle-upscale Enlarge assets/gallery/art/panda.png to a 2048 px long edge. Keep the full frame and save it as output/panda.png.</code><button id="prompt-up-copy" aria-live="polite">Copy prompt</button></div>
-      <div><code id="prompt-cut">$rattle-art-cuts Make a 640 px circular avatar and a 4:5 card from assets/gallery/art/panda.png. Keep both ears visible and export transparent PNGs.</code><button id="prompt-cut-copy" aria-live="polite">Copy prompt</button></div>
+      <div><strong>Neural upscale</strong><code id="prompt-up">$rattle-upscale Upscale assets/gallery/art/panda.png with Real-ESRGAN general to a 2048 px long edge. Save a separate Lanczos-3 copy. Show matching crops of the eyes and compass.</code><button id="prompt-up-copy" aria-live="polite">Copy prompt</button></div>
+      <div><strong>Transparent crops</strong><code id="prompt-cut">$rattle-art-cuts Make a 640 px circular avatar and a 4:5 card from assets/gallery/art/panda.png. Keep both ears visible and export transparent PNGs.</code><button id="prompt-cut-copy" aria-live="polite">Copy prompt</button></div>
     </div>
-    <p><a href="docs/SKILLS.html">Installation, custom masks, grids and troubleshooting ↗</a></p>
+    <p>Use RGB inputs up to 1,048,576 pixels. For more texture choose <code>weak</code> in both the setup command and prompt. For faithful resizing ask for Lanczos-3 only.</p>
+    <p><a href="docs/SKILLS.html#neural-upscaling-in-codex">Full setup and troubleshooting ↗</a> · <a href="docs/CLI.html#optional-neural-upscaling">Model choices and limits ↗</a></p>
   </section>
 
   <section class="block intro" id="effects">

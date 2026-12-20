@@ -20,10 +20,10 @@ Batch skips subdirectories, symlinks and raw files. Existing outputs are protect
 Operations run left to right. Output extension selects the encoder.
   --resize WxH     --nearest WxH   --fit WxH       --thumbnail WxH
   --shape circle|ellipse|rounded:R|diamond|hexagon   --mask FILE
-  --long-edge N    --lanczos WxH   --cover WxH[@X,Y]
+  --long-edge N    --lanczos WxH   --cover WxH[@X,Y]  --clarity 0..100
   --crop X,Y,W,H   --pad N         --rotate DEG    --flip h|v
   --shave N|L,T,R,B    --trim 0..255    --cutout 0..255    --detail 0..200
-  --upscale 2|3|4      --upscale-pixel 2|3|4
+  --upscale 2|3|4      --upscale-pixel 2|3|4      --sr4x WEIGHTS
   --grayscale      --invert        --sepia         --brightness -255..255
   --contrast 0..400  --saturation 0..400  --threshold 0..255
   --opacity 0..100   --posterize 2..256   --channels 1|3|4
@@ -40,6 +40,8 @@ Start with tolerance 0 for exact backgrounds or 12 for slight variations.
 by cropping around an optional focus in percent (example: 512x512@50,30).
 Apply shapes after cropping. Use a matching RGBA alpha or gray/RGB luminance
 mask for custom outlines. Save as PNG or QOI to preserve transparency.
+--sr4x predicts detail for RGB illustrations. Prepare weights with scripts/prepare-sr.py.
+--clarity 0..100 enhances edge contrast after resizing (try --long-edge 2048 --clarity 70).
 Each step allows 16384 pixels per side and 16777216 pixels in total.
 
 Example: rimg batch input output --format png --cutout 12 --trim 0 --upscale 2");
@@ -158,6 +160,8 @@ fn apply(im: &mut Image, op: &str, arg: &str) -> Result<(), Error> {
         "--trim" => *im = im.trim(number(arg)?)?,
         "--cutout" => *im = im.cutout(number(arg)?)?,
         "--detail" => im.detail(number(arg)?)?,
+        "--sr4x" => *im = im.sr4x(&read_file(arg)?)?,
+        "--clarity" => im.clarity(number(arg)?)?,
         "--upscale" | "--upscale-pixel" => {
             let n = number(arg.strip_suffix('x').unwrap_or(arg))?;
             *im = if op == "--upscale" { im.upscale(n)? } else { im.upscale_pixel(n)? };

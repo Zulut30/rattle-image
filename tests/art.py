@@ -1,10 +1,11 @@
-"""Independent references for resampling, shaped alpha and the skill launcher."""
+"""Artwork tests for resampling, edge contrast, shaped alpha and the skill launcher."""
 import json
 import math
 import os
 from pathlib import Path
 import random
 import shlex
+import struct
 import subprocess
 import sys
 import tempfile
@@ -76,6 +77,107 @@ def sampling(root):
         run(a,b,op,value,status=2)
 
 
+def clarity(root):
+    a,b = root/'in.png',root/'out.png'
+
+    def apply(im, strength, *before):
+        im.save(a)
+        run(a,b,*before,'--clarity',strength)
+        with Image.open(b) as out:
+            return out.copy()
+
+    def crossing(profile, threshold):
+        for i,(lo,hi) in enumerate(zip(profile,profile[1:])):
+            if lo < threshold <= hi:
+                return i+(threshold-lo)/(hi-lo)
+        raise AssertionError('missing edge')
+
+    def width(profile):
+        return crossing(profile,200)-crossing(profile,40)
+
+    ramp = bytes([20]*6+[24,36,64,100,140,176,204,216]+[220]*6)
+    row = Image.frombytes('L',(len(ramp),1),ramp)
+    soft = apply(row,40).tobytes()
+    strong = apply(row,75).tobytes()
+    assert width(strong) < width(soft) < width(ramp)
+    assert sorted(strong) == list(strong) and (min(strong),max(strong)) == (20,220)
+    col = Image.frombytes('L',(1,len(ramp)),ramp)
+    assert apply(col,75).tobytes() == strong
+    print(f'10-90% edge width in px: {width(ramp):.2f} -> {width(soft):.2f} -> {width(strong):.2f}')
+
+    for data in (bytes([78]), bytes([63,67]*8), bytes([0]*8+[255]*8)):
+        src = Image.frombytes('L',(len(data),1),data)
+        exact(apply(src,100),src)
+
+    rng = random.Random(410)
+    rgb = Image.frombytes('RGB',(17,9),rng.randbytes(17*9*3))
+    exact(apply(rgb,0),rgb)
+    up = root/'up.png'
+    run(a,up,'--long-edge',51)
+    combined = apply(rgb,75,'--long-edge',51)
+    exact(combined,apply(Image.open(up),75))
+    assert combined.tobytes() != Image.open(up).tobytes()
+    for bad in (-1,101):
+        run(a,root/'invalid.png','--clarity',bad,status=2)
+
+    pixels = [(r,g,b,rng.choice((0,90,255))) for r,g,b in rgb.getdata()]
+    visible = []
+    for hidden in ((255,0,0),(0,255,255)):
+        samples = [p if p[3] else (*hidden,0) for p in pixels]
+        rgba = Image.new('RGBA',rgb.size)
+        rgba.putdata(samples)
+        result = apply(rgba,100)
+        assert result.mode == 'RGBA' and result.size == rgb.size
+        assert result.tobytes() != rgba.tobytes()
+        for p,q in zip(samples,result.getdata()):
+            assert p[3] == q[3] and (p[3] or p == q)
+            assert p[0]-q[0] == p[1]-q[1] == p[2]-q[2]
+        visible.append([p for p in result.getdata() if p[3]])
+    assert visible[0] == visible[1]
+
+
+def super_resolution(root):
+    a,b,model = root/'sr.png',root/'sr-out.png',root/'sr.bin'
+    w,h = 5,3
+    rgb = bytes(range(10,10+w*h*3))
+    Image.frombytes('RGB',(w,h),rgb).save(a)
+    model.write_bytes(b'wrong model')
+    run(a,b,'--sr4x',model,status=2)
+    # Synthetic network. Route the pixel to the left through a negative
+    # PReLU and 16 identity layers, then add the phase for pixel shuffle.
+    params = bytearray(b'RIMGSRA3')
+    for layer in range(18):
+        inputs = 3 if layer == 0 else 64
+        outputs = 48 if layer == 17 else 64
+        kernel = [0.0]*(9*inputs*outputs)
+        bias = [0.0]*outputs
+        for k in range(3):
+            if layer == 17:
+                for phase in range(16):
+                    index = k*16+phase
+                    kernel[(index*inputs+k)*9+4] = 1
+                    bias[index] = phase/255
+            else:
+                kernel[(k*inputs+k)*9+(3 if layer == 0 else 4)] = -2 if layer == 0 else 1
+        tensors = kernel+bias+([0.5]*64 if layer == 0 else [1.0]*64 if layer < 17 else [])
+        params.extend(struct.pack(f'<{len(tensors)}f',*tensors))
+    model.write_bytes(params)
+    run(a,b,'--sr4x',model)
+    out = Image.open(b)
+    assert out.size == (4*w,4*h) and out.mode == 'RGB'
+    for y in range(4*h):
+        for x in range(4*w):
+            phase = 4*(y%4)+x%4
+            assert out.getpixel((x,y)) == (phase+(3 if x>=4 else 0),)*3
+    model.write_bytes(params[:-4]+struct.pack('<f',float('inf')))
+    run(a,b,'--sr4x',model,status=2)
+    model.write_bytes(params)
+    Image.new('RGBA',(1,1)).save(a)
+    run(a,b,'--sr4x',model,status=2)
+    Image.new('RGB',(4097,1)).save(a)
+    run(a,b,'--sr4x',model,status=2)
+
+
 def shapes(root):
     a,b,m = root/'input.png',root/'out.png',root/'mask.png'
     w,h = 15,10
@@ -144,7 +246,7 @@ def launcher(root):
 
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as tmp:
-        for suite in (sampling,shapes,launcher):
+        for suite in (sampling,clarity,super_resolution,shapes,launcher):
             suite(Path(tmp))
             print(f'{suite.__name__} passed',flush=True)
     print(f'{check.calls} direct CLI checks and launcher integration passed')

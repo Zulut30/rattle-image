@@ -43,6 +43,43 @@ python3 scripts/art.py assets/gallery/art/panda.png output/panda.png --long-edge
 
 Ask for a second version with mild sharpening if needed. The gallery applies `--detail 22` before resizing that version. Lanczos-3 interpolates source samples. It cannot reconstruct missing details. For sprites with exact color blocks, request a 2×, 3× or 4× pixel-art enlargement.
 
+### Neural upscaling in Codex
+
+Follow steps 1 and 2 above. Use a current build from main. Older 0.2.0-dev binaries may predate `--sr4x`. If you already have the pinned compiler, update the checkout and rebuild with `./scripts/dev.sh` on Linux. Check any `RIMG` override as well.
+
+**Prepare one model** from the repository root. Start with `general` for the Clean example.
+
+```sh
+python3 scripts/prepare-sr.py --model general
+```
+
+This downloads the upstream checkpoint and verifies the file hashes. Later runs reuse the checked file at `.cache/sr-general.bin`. The image stays local. For offline installation, supply a matching [upstream checkpoint](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) as the last argument, for example `python3 scripts/prepare-sr.py --model general /path/to/realesr-general-x4v3.pth`.
+
+**Paste this into Codex** in the project directory.
+
+```text
+$rattle-upscale Upscale assets/gallery/art/panda.png with Real-ESRGAN general
+to a 2048 px long edge. Keep the whole frame. Save a separate Lanczos-3 copy
+and show matching 512 × 448 crops at (512, 310) and (400, 752).
+```
+
+Expect two 2048 × 1365 images. [Compare them with the gallery](https://zulut30.github.io/rattle-image/#upscale). The first region contains the eyes and the second contains the compass. Neural inference may alter small features. For the Texture example, replace `general` with `weak` in both the preparation command and prompt.
+
+**Use your own image** by changing the input path and asking for a new filename.
+
+```text
+$rattle-upscale Use Real-ESRGAN weak on my art.png. Save a 2K PNG in output/
+and compare a matching detail with the Lanczos version. Leave art.png intact.
+```
+
+The optional model accepts RGB images up to 1,048,576 pixels with neither side above 4096 pixels. A 4× intermediate must fit the normal image limits. For transparent sources, exact pixel preservation or text, request conventional resizing instead. [Model choices and limits](CLI.md#optional-neural-upscaling).
+
+To reproduce the first neural PNG directly without Codex, run
+
+```sh
+python3 scripts/art.py assets/gallery/art/panda.png output/panda-general.png --sr4x .cache/sr-general.bin --long-edge 2048
+```
+
 ## 4. Make transparent crops
 
 ```text
@@ -75,6 +112,8 @@ The [gallery plan](https://github.com/Zulut30/rattle-image/blob/main/assets/gall
 
 ## Troubleshooting and removal
 
+- **Unknown operation** — rebuild the CLI from main. A version number alone cannot confirm support for `--sr4x`.
+- **Missing model** — prepare the named model in the same checkout as the skill. If the cached file fails verification, move it aside and run preparation again.
 - **Command missing** — check `dist/rimg` or set `RIMG` before starting Codex. A skill link alone cannot run image operations.
 - **Skill missing** — check the links in `~/.agents/skills`. If an older installation already links these names in `~/.codex/skills`, keep a single installation. A standalone copy of a skill folder lacks the repository helper.
 - **Output exists** — choose a fresh filename or output folder. The helper protects existing files and stops on the first error.

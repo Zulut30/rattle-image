@@ -1,0 +1,125 @@
+//! Optional 4x RGB super-resolution using the SRVGGNetCompact
+//! checkpoint prepared by scripts/prepare-sr.py. No model code is executed.
+use crate::{Image, Error, size};
+
+const FACTOR: usize = 4;
+const CHANNELS: usize = 64;
+const OUTPUTS: usize = 48;
+
+fn parameters(bytes: &[u8]) -> Result<(Vec<f32>,usize), Error> {
+    let depth = if bytes.len() == 2485704 && &bytes[0..8] == b"RIMGSRA3" { 18 }
+                else if bytes.len() == 4853192 && &bytes[0..8] == b"RIMGSRG3" { 34 }
+                else { return Err("expected weights from scripts/prepare-sr.py"); };
+    let count = (bytes.len()-8)/4;
+    let mut out = Vec::with_capacity(count);
+    for i in 0..count {
+        let j = 8+i*4;
+        let value = f32::from_le_bytes([bytes[j],bytes[j+1],bytes[j+2],bytes[j+3]]);
+        if !(value >= -80.0 && value <= 80.0) { return Err("invalid SR parameter"); }
+        out.push(value);
+    }
+    Ok((out,depth))
+}
+
+// Input pixels are stored in HWC order. Each 3x3 kernel row therefore
+// operates on 3 * inputs consecutive values. Group eight output channels
+// together to reuse each input sample and avoid materializing a patch matrix.
+fn convolve(src: &[f32], w: usize, h: usize, inputs: usize, outputs: usize,
+            params: &[f32], last: bool) -> Vec<f32> {
+    let row = (w+2)*inputs;
+    let count = 9*inputs*outputs;
+    let mut dst = vec![0.0f32;(w*h+3)*outputs];
+    let mut kernel = vec![[0.0f32;8];9*inputs];
+    for block in 0..outputs/8 {
+        let start = 8*block;
+        let mut bias = [0.0f32;8];
+        for k in 0..8 {
+            bias[k] = params[count+start+k];
+            for tap in 0..9 {
+                for c in 0..inputs {
+                    kernel[tap*inputs+c][k] = params[((start+k)*inputs+c)*9+tap];
+                }
+            }
+        }
+        for y in 0..h {
+            for group in 0..(w+3)/4 {
+                let x = group*4;
+                let mut acc = [bias;4];
+                for r in 0..3 {
+                    let base = (y+r)*row+x*inputs;
+                    for i in 0..3*inputs {
+                        let coeff = kernel[r*3*inputs+i];
+                        let index = base+i;
+                        // Extra positions in the last group are discarded.
+                        for s in 0..4 {
+                            let value = src[index+s*inputs];
+                            for k in 0..8 {
+                                acc[s][k] += value*coeff[k];
+                            }
+                        }
+                    }
+                }
+                for s in 0..4.min(w-x) {
+                    let pos = ((y*w+x+s)*outputs)+start;
+                    for k in 0..8 {
+                        let v = acc[s][k];
+                        dst[pos+k] = if !last && v < 0.0 {
+                            v*params[count+outputs+start+k]
+                        } else { v };
+                    }
+                }
+            }
+        }
+    }
+    dst
+}
+
+impl Image {
+    /// Upscale opaque RGB artwork with the optional Real-ESRGAN v3
+    /// weights. This predicts new detail and can change the source appearance.
+    pub fn sr4x(&self, weights: &[u8]) -> Result<Image, Error> {
+        if self.c != 3 { return Err("sr4x requires RGB input"); }
+        size(self.w*FACTOR,self.h*FACTOR,3)?;
+        let (params,depth) = parameters(weights)?;
+        // Replicate the border by the full receptive radius. Each valid
+        // convolution consumes one pixel on each side. The three guard
+        // pixels make the final four-wide group safe even for odd widths.
+        let mut w = self.w+depth*2;
+        let mut h = self.h+depth*2;
+        let mut inputs = 3;
+        let mut data = vec![0.0f32;(w*h+3)*inputs];
+        for y in 0..h {
+            let sy = y.saturating_sub(depth).min(self.h-1);
+            for x in 0..w {
+                let sx = x.saturating_sub(depth).min(self.w-1);
+                for k in 0..3 {
+                    data[(y*w+x)*3+k] = self.data[(sy*self.w+sx)*3+k] as f32/255.0;
+                }
+            }
+        }
+        let mut offset = 0;
+        for layer in 0..depth {
+            let last = layer+1 == depth;
+            let outputs = if last { OUTPUTS } else { CHANNELS };
+            w -= 2;
+            h -= 2;
+            data = convolve(&data,w,h,inputs,outputs,&params[offset..],last);
+            offset += 9*inputs*outputs+if last { outputs } else { 2*outputs };
+            inputs = outputs;
+        }
+        // Pixel shuffle with a nearest-neighbor residual connection.
+        let mut out = Image::new(w*FACTOR,h*FACTOR,3)?;
+        for y in 0..h*FACTOR {
+            for x in 0..w*FACTOR {
+                let i = (y/FACTOR)*w+x/FACTOR;
+                let phase = (y%FACTOR)*FACTOR+x%FACTOR;
+                for c in 0..3 {
+                    let residual = data[i*OUTPUTS+c*FACTOR*FACTOR+phase];
+                    let v = self.data[3*i+c] as f32+255.0*residual;
+                    out.data[(y*w*FACTOR+x)*3+c] = (v+0.5).max(0.0).min(255.0) as u8;
+                }
+            }
+        }
+        Ok(out)
+    }
+}

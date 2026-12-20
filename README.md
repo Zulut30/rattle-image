@@ -18,6 +18,23 @@
   <a href="docs/VERIFICATION.md"><img alt="AnTT scope" src="https://img.shields.io/badge/AnTT-model_%2B_kernels-65549b"></a>
 </p>
 
+## Neural upscaling before and after
+
+[Compare the full image and two close-ups](https://zulut30.github.io/rattle-image/#upscale) · [Install the Codex skill](#install-and-use-the-codex-skills) · [Rattle inference code](src/super_resolution.rt)
+
+The same [600 × 400 source](assets/gallery/art/panda.png) goes through two pipelines. Both produce **2048 × 1365** PNGs. The left column uses Lanczos-3. On the right, Rattle runs Real-ESRGAN at 4× and resizes the result to 2K. Each pair shows exactly the same 512 × 448 region.
+
+| Before · Lanczos-3 | After · Real-ESRGAN |
+|---|---|
+| [![Eye reflections and whiskers after Lanczos enlargement](assets/gallery/art/sr/2k-eyes.png)](assets/gallery/art/panda-2k.png) | [![Matching crop with the general model](assets/gallery/art/sr/general-eyes.png)](assets/gallery/art/sr/panda-general.png) |
+| [![Compass and fabric after Lanczos enlargement](assets/gallery/art/sr/2k-compass.png)](assets/gallery/art/panda-2k.png) | [![Matching compass crop with the general model](assets/gallery/art/sr/general-compass.png)](assets/gallery/art/sr/panda-general.png) |
+
+[Download Clean · general](assets/gallery/art/sr/panda-general.png) · [Download Texture · weak](assets/gallery/art/sr/panda-weak.png) · [Reproduce the results](docs/BUILD.md#reproduce-the-art-comparisons)
+
+Look at the whiskers and the markings on the compass. Neural upscaling predicts small details and can change them. Choose **general** for clearer edges or **weak** to retain more painted texture. Stick to Lanczos-3 for a faithful enlargement. The [optional weights](docs/CLI.md#optional-neural-upscaling) are downloaded separately. Inference runs locally on the CPU.
+
+## Pixel recovery in Rattle
+
 ![Original scene, filters, six permutations and pixel-perfect recovery](assets/demo.gif)
 
 **2,073,600 pixels. Six passes forward. Six back.** The CLI compared the restored RGB pixels with the input and reported zero differences. [Full HD film](assets/demo.mp4) · [Still](assets/showcase.png) · [Verification scope](docs/VERIFICATION.md)
@@ -37,9 +54,9 @@ The [pixel operations](src), [PNG and QOI codecs](codecs/src) and [command-line 
 
 The development version is **0.2.0-dev**. The [native Bazel build](https://github.com/Zulut30/rattle-image/actions/runs/50530592454/job/155915990564) passed Rattle’s executable safety check for **v0.1.0**. The quick development build skips proofs. Use trusted files.
 
-## Upscaling before and after
+## Conventional resizing
 
-[Drag the comparison slider](https://zulut30.github.io/rattle-image/#upscale) to inspect the eyes, fur and compass. These are matching crops from the same image. The left side shows the original pixels enlarged with nearest neighbors for inspection. The right side shows the 2K output at native pixel size.
+Select Lanczos-3 in the [gallery](https://zulut30.github.io/rattle-image/#upscale) to compare it with the original. These are matching crops from the same image. The left side shows the original pixels enlarged with nearest neighbors for inspection. The right side shows the 2K output at native pixel size.
 
 | Source pixels · 600 × 400 input | Lanczos-3 · 2048 × 1365 output |
 |---|---|
@@ -51,6 +68,8 @@ rimg assets/gallery/art/panda.png panda-detail.png --detail 22 --long-edge 2048
 ```
 
 [Original PNG](assets/gallery/art/panda.png) · [2K PNG](assets/gallery/art/panda-2k.png) · [2K with mild sharpening](assets/gallery/art/panda-detail.png) · [3× PNG](assets/gallery/art/panda-3x.png)
+
+For stronger edges, run `rimg input.png sharp.png --long-edge 2048 --clarity 75`. Try 40 on grainy images. The [optional filter](docs/CLI.md#artwork-and-masks) changes brightness along existing edges.
 
 ## Transparent art cuts
 
@@ -71,21 +90,25 @@ The [reusable plan](assets/gallery/art/plan.json) renders all nine outputs. The 
 
 ## Install and use the Codex skills
 
-Use the main branch and [build the 0.2.0-dev CLI](docs/BUILD.md) on Linux x86-64-v3. The v0.1.0 archive predates these tools. From the repository root with Python 3.12+ and a working `dist/rimg`, run
+Clone the main branch and [build the CLI](docs/BUILD.md) on Linux x86-64-v3. Rebuild older development binaries for `--sr4x`. The v0.1.0 archive predates these tools. From the repository root with Python 3.12+ and a working `dist/rimg`, run
 
 ```sh
 python3 scripts/install-skills.py
+python3 scripts/prepare-sr.py --model general
 python3 scripts/art.py assets/gallery/art/panda.png
 ```
 
-Expect `600x400 channels=3 bytes=720000`. The installer links both skills under `~/.agents/skills`. Keep the checkout available and try these prompts in Codex.
+Expect `600x400 channels=3 bytes=720000`. The installer links both skills under `~/.agents/skills`. Skip model preparation if you only need conventional resizing or crops. Keep the checkout in place, open it in Codex and use one prompt at a time.
 
 ```text
-$rattle-upscale Enlarge assets/gallery/art/panda.png to a 2048 px long edge and keep the whole frame.
+$rattle-upscale Use Real-ESRGAN general on assets/gallery/art/panda.png. Save a 2K PNG and a separate Lanczos-3 copy. Show matching crops of the eyes and compass.
+```
+
+```text
 $rattle-art-cuts Cut a 640 px circle and a rounded 4:5 card from assets/gallery/art/panda.png. Keep both ears visible.
 ```
 
-[Setup, more prompts and removal](docs/SKILLS.md) · [Upscale skill](skills/rattle-upscale/SKILL.md) · [Art cuts skill](skills/rattle-art-cuts/SKILL.md)
+[Neural setup and examples](docs/SKILLS.md#neural-upscaling-in-codex) · [Troubleshooting and removal](docs/SKILLS.md#troubleshooting-and-removal) · [Upscale skill](skills/rattle-upscale/SKILL.md) · [Art cuts skill](skills/rattle-art-cuts/SKILL.md)
 
 ## Process a folder with Rattle
 
@@ -168,7 +191,7 @@ Try a before and after slider for [Sobel edges](https://zulut30.github.io/rattle
 
 AnTT checked a pointwise proof that the two maps cancel for arbitrary in-bounds coordinates and pixel labels. Rattle checked six total scalar kernels against core contracts. Bazel checked the three libraries against dependency contracts. The v0.1.0 native Bazel run also checked the dependency graph and the linked CLI verdict. The exact pixel results of the raster loop, decoders and CLI rely on tests. The compiler came from two matching hash-pinned builds, with an independent source bootstrap still pending. [Function-level evidence and limits](docs/VERIFICATION.md)
 
-The 0.2.0-dev development build passed 444 direct CLI invocations including 78 [workflow tests](tests/workflows.py) and 34 [artwork checks](tests/art.py). The library and CLI source checks passed against dependency contracts. A full native verdict for this version is pending. [Run the tests and library checks](docs/BUILD.md#tests-and-checks)
+The 0.2.0-dev development build passed 463 direct CLI invocations including 78 [workflow tests](tests/workflows.py) and 53 [artwork checks](tests/art.py). The library and CLI source checks passed against dependency contracts. A full native verdict for this version is pending. [Run the tests and library checks](docs/BUILD.md#tests-and-checks)
 
 ## Benchmarks
 
